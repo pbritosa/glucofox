@@ -1,0 +1,41 @@
+GNU AFFERO GENERAL PUBLIC LICENSE
+Version 3, 19 November 2007
+
+Copyright (C) 2026 GlucoFox Contributors (#WeAreNotWaiting)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+IN NO EVENT UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING
+WILL ANY COPYRIGHT HOLDER, OR ANY OTHER PARTY WHO MODIFIES AND/OR CONVEYS
+THE PROGRAM AS PERMITTED ABOVE, BE LIABLE TO YOU FOR DAMAGES, INCLUDING ANY
+GENERAL, SPECIAL, INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF THE
+USE OR INABILITY TO USE THE PROGRAM (INCLUDING BUT NOT LIMITED TO LOSS OF
+DATA OR DATA BEING RENDERED INACCURATE OR LOSSES SUSTAINED BY YOU OR THIRD
+PARTIES OR PHYSICAL INJURY OR ADVERSE HEALTH OUTCOMES), EVEN IF SUCH HOLDER
+OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/agpl-3.0.html>.
+
+-------------------------------------------------------------------------------
+ADDITIONAL CLINICAL & MEDICAL DISCLAIMER (#WeAreNotWaiting)
+-------------------------------------------------------------------------------
+GlucoFox is an open-source, educational mathematical tool created by and for
+the Type 1 Diabetes community. It is NOT a regulated medical device, has NOT
+been cleared or approved by the U.S. Food and Drug Administration (FDA), does
+NOT carry a CE Mark under the European Union Medical Device Regulation (EU MDR),
+and has not been reviewed by any other national health authority.
+
+GlucoFox does NOT provide medical advice, diagnosis, or treatment prescriptions.
+Users assume sole and complete responsibility for configuring, verifying, and
+cross-checking all personal parameters and calculation outputs with their
+licensed endocrinologist, diabetes care team, and cleared insulin delivery
+device before administering any insulin.
