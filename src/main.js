@@ -358,22 +358,22 @@ function renderConsentGateView() {
           <span class="clinician-shortcut-arrow" aria-hidden="true">${arr.next}</span>
         </button>
 
-        <div class="simple-info-tile">
-          <div class="simple-info-title">🔒 ${escapeHtml(t(lang, 'simplePointPrivacyTitle'))}</div>
-          <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointPrivacyBody'))}</div>
-        </div>
-
-        <div class="simple-info-tile" style="margin-bottom:12px;">
+        <!-- 1. Educational Calculator + 2. Educational Calculator Checkbox -->
+        <div class="simple-info-tile paired-top">
           <div class="simple-info-title">⚕️ ${escapeHtml(t(lang, 'simplePointMedicalTitle'))}</div>
           <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointMedicalBody'))}</div>
         </div>
-
-        <label class="consent-box">
+        <label class="consent-box paired-bottom">
           <input id="chk-consent-1" type="checkbox" ${state.consentCheck1 ? 'checked' : ''} />
           <span>${escapeHtml(t(lang, 'consentChk1'))}</span>
         </label>
 
-        <label class="consent-box">
+        <!-- 3. Your Data Stays on Device + 4. Your Data Stays on Device Checkbox -->
+        <div class="simple-info-tile paired-top">
+          <div class="simple-info-title">🔒 ${escapeHtml(t(lang, 'simplePointPrivacyTitle'))}</div>
+          <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointPrivacyBody'))}</div>
+        </div>
+        <label class="consent-box paired-bottom">
           <input id="chk-consent-2" type="checkbox" ${state.consentCheck2 ? 'checked' : ''} />
           <span>${escapeHtml(t(lang, 'consentChk2'))}</span>
         </label>
@@ -608,10 +608,10 @@ function renderCalculatorView() {
         </div>
       ` : ''}
 
-      <!-- Optional Flexible Sensitivity & Activity Modes Strip -->
+      <!-- Optional Flexible Sensitivity & Activity Modes Strip (4 Items Per Row) -->
       ${showSensitivityBar ? `
         <div class="smart-entry-label">${escapeHtml(t(lang, 'sensLabel'))}</div>
-        <div class="pill-strip-dynamic" style="margin-bottom:0;">
+        <div class="pill-strip-4col">
           <button type="button" class="pill-btn ${res.activity === 'none' ? 'selected' : ''}" data-action="pick-act" data-act="none">
             ${escapeHtml(t(lang, 'restLabel'))}<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">0%</span>
           </button>

@@ -571,6 +571,17 @@ html, body {
   margin-bottom: 9px;
 }
 
+.simple-info-tile.paired-top {
+  border-radius: 13px 13px 5px 5px;
+  margin-bottom: 3px;
+}
+
+.consent-box.paired-bottom {
+  border-radius: 5px 5px 13px 13px;
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 13px;
+}
+
 .clinician-shortcut-btn {
   width: 100%;
   border: 1.5px solid rgba(249, 115, 22, 0.36);
@@ -1250,6 +1261,22 @@ html, body {
   padding: 4px;
   border-radius: 12px;
   margin-bottom: 10px;
+}
+
+.pill-strip-4col {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  background: var(--bg-well);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 0;
+}
+
+.pill-strip-4col .pill-btn {
+  padding: 7px 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pill-btn {
