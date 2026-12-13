@@ -1,10 +1,13 @@
 import {
+  EQUIPMENT_OPTIONS,
   TREND_OPTIONS,
   BOLUS_STEP_OPTIONS,
   HALF_HOUR_OPTIONS,
   getUnitConfig,
+  usesSeparateCorrectAbove,
   formatBgNumber,
   convertBgNumber,
+  formatSignedPct,
   createBlankProfile,
   normalizeProfile,
   formatSlotFullLabel,
@@ -40,18 +43,18 @@ import {
 const initialProfile = loadLocalProfile();
 
 const SETUP_STEPS = [
-  { num: 1, shortLabel: '1. Overview', title: 'Overview & Sync' },
-  { num: 2, shortLabel: '2. Basics', title: 'Units & Safety Cap' },
-  { num: 3, shortLabel: '3. Ratios', title: 'Time-of-Day Ratios' },
-  { num: 4, shortLabel: '4. Fat-Protein', title: 'Fat-Protein (FPU)' },
-  { num: 5, shortLabel: '5. CGM Arrows', title: 'CGM Directions' },
-  { num: 6, shortLabel: '6. Reductions', title: 'Reduction Modes' }
+  { num: 1, nodeWord: 'Intro', shortLabel: '1. Overview', title: 'Overview & Sync' },
+  { num: 2, nodeWord: 'Device', shortLabel: '2. Device & Cap', title: 'Device, Units & Cap' },
+  { num: 3, nodeWord: 'Ratios', shortLabel: '3. Ratios', title: 'Time-of-Day Ratios' },
+  { num: 4, nodeWord: 'FPU', shortLabel: '4. Fat-Protein', title: 'Fat-Protein (FPU)' },
+  { num: 5, nodeWord: 'CGM', shortLabel: '5. CGM Arrows', title: 'CGM Directions' },
+  { num: 6, nodeWord: 'Modes', shortLabel: '6. Sensitivity', title: 'Sensitivity Modes' }
 ];
 
 const state = {
   view: 'calc', // 'calc' | 'resources' | 'settings'
   setupStep: 1, // 1..6 single-page step in Onboarding & Settings
-  resourceTopic: 'overview', // 'overview' | 'fpu' | 'cgm' | 'activity' | 'pumps-pens' | 'references'
+  resourceTopic: 'overview', // 'overview' | 'fpu' | 'cgm' | 'sensitivity' | 'pumps-pens' | 'references'
   resourceReturnView: 'calc', // 'calc' | 'settings'
   theme: localStorage.getItem('glucofox_theme') || 'auto',
   settings: initialProfile,
@@ -136,17 +139,19 @@ function isStep2Valid(s) {
 
 function isStep3Valid(s) {
   const u = getUnitConfig(s.bgUnit);
+  const sepCa = usesSeparateCorrectAbove(s);
   if (!validateSchedule24h(s.slots).valid) return false;
   return s.slots.every(slot => {
     const icr = Number(slot.icr);
     const isf = Number(slot.isf);
     const target = Number(slot.target);
-    const ca = Number(slot.correctAbove);
+    const caRaw = sepCa ? slot.correctAbove : slot.target;
+    const ca = Number(caRaw);
     return (
       slot.icr !== '' && Number.isFinite(icr) && icr >= 1 && icr <= 250 &&
       slot.isf !== '' && Number.isFinite(isf) && isf >= u.isfMin && isf <= u.isfMax &&
       slot.target !== '' && Number.isFinite(target) && target >= u.targetMin && target <= u.targetMax &&
-      slot.correctAbove !== '' && Number.isFinite(ca) && ca >= target && ca <= u.corrAboveMax
+      (!sepCa || (caRaw !== '' && Number.isFinite(ca) && ca >= target && ca <= u.corrAboveMax))
     );
   });
 }
@@ -294,14 +299,14 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
       <div class="top-bar">
         <div class="brand">
           <img src="./icon-192.png" alt="GlucoFox" class="brand-fox-img" />
-          <span class="brand-title">GlucoFox Setup</span>
+          <span class="brand-title">${state.view === 'resources' ? 'Learning Center' : 'GlucoFox Setup'}</span>
         </div>
         <div class="nav-actions">
-          ${state.view === 'resources' ? `
-            <button type="button" class="btn-recalc" style="padding:7px 12px; font-size:12.5px;" data-action="nav" data-target="settings">&larr; Back to Step ${state.setupStep}</button>
-          ` : `
-            <button type="button" class="btn-ghost" style="padding:7px 11px; font-size:12px;" data-action="open-resources" data-topic="overview">${ICONS.book} Resources</button>
-          `}
+          ${state.view !== 'resources' ? `
+            <button type="button" class="btn-ghost" style="padding:7px 11px; font-size:12px; color:var(--orange); border-color:rgba(249,115,22,0.3);" data-action="open-resources" data-topic="fpu">
+              🎬 Learning Center
+            </button>
+          ` : ''}
         </div>
       </div>
     `;
@@ -353,7 +358,10 @@ function renderCalculatorView() {
 
   const corrStr = getCorrSummaryStr(res);
   const slotCount = s.slots.length;
-  const showReductionBar = s.reductionModesEnabled !== false && Array.isArray(s.reductionModes) && s.reductionModes.length > 0;
+  const showSensitivityBar =
+    s.sensitivityModesEnabled !== false &&
+    Array.isArray(s.sensitivityModes) &&
+    s.sensitivityModes.length > 0;
 
   return `
     <!-- Input Card -->
@@ -459,16 +467,16 @@ function renderCalculatorView() {
         </div>
       ` : ''}
 
-      <!-- Optional Flexible Bolus Reduction Modes Strip -->
-      ${showReductionBar ? `
-        <div class="smart-entry-label">Bolus reduction mode (activity / sensitivity)</div>
+      <!-- Optional Flexible Sensitivity & Activity Modes Strip -->
+      ${showSensitivityBar ? `
+        <div class="smart-entry-label">Sensitivity / activity mode</div>
         <div class="pill-strip-dynamic" style="margin-bottom:0;">
           <button type="button" class="pill-btn ${res.activity === 'none' ? 'selected' : ''}" data-action="pick-act" data-act="none">
             Rest<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">0%</span>
           </button>
-          ${s.reductionModes.map(m => `
-            <button type="button" class="pill-btn ${res.activity === m.id ? 'selected' : ''}" data-action="pick-act" data-act="${escapeHtml(m.id)}">
-              ${escapeHtml(m.label)}<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">&minus;${m.reductionPct}%</span>
+          ${s.sensitivityModes.map(m => `
+            <button type="button" class="pill-btn ${m.adjustmentPct > 0 ? 'is-increase' : ''} ${res.activity === m.id ? 'selected' : ''}" data-action="pick-act" data-act="${escapeHtml(m.id)}">
+              ${escapeHtml(m.label)}<br/><span style="font-weight:600; opacity:0.85; font-size:10.5px;">${formatSignedPct(m.adjustmentPct)}</span>
             </button>
           `).join('')}
         </div>
@@ -498,7 +506,10 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
   const fpuSubStr = res.fpuEnabled
     ? ` (${res.fpus.toFixed(2)} FPUs${res.shouldExtend ? ` &rarr; +${res.scaledFpuCarbs}g @ ${Math.round(state.settings.fpuScale * 100)}%` : ' · Normal'})`
     : '';
-  const actSubStr = res.activeReductionPct > 0 ? ` · ${escapeHtml(res.activeModeLabel)} −${res.activeReductionPct}%` : '';
+  const actSubStr = res.activeAdjustmentPct !== 0 ? ` · ${escapeHtml(res.activeModeLabel)} ${formatSignedPct(res.activeAdjustmentPct)}` : '';
+  const targetFooter = res.usesSeparateCorrectAbove
+    ? `Target ${formatBgNumber(res.slot.target, res.bgUnit)} / Correct &gt; ${formatBgNumber(res.slot.correctAbove, res.bgUnit)} ${u.label}`
+    : `Target ${formatBgNumber(res.slot.target, res.bgUnit)} ${u.label}`;
 
   return `
     <div class="card">
@@ -570,13 +581,14 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
         <span style="color:${res.statusKind === 'low' ? 'var(--rose)' : 'var(--blue)'};">${escapeHtml(res.preBolusNote)}</span>
       </div>
 
-      <div class="disclaimer">Open-source educational tool (#WeAreNotWaiting) · Target ${formatBgNumber(res.slot.target, res.bgUnit)} / Correct &gt; ${formatBgNumber(res.slot.correctAbove, res.bgUnit)} ${u.label}</div>
+      <div class="disclaimer">Open-source educational tool (#WeAreNotWaiting) · ${targetFooter}</div>
     </div>
   `;
 }
 
 function readDraftSlotsFromDom() {
   const draft = structuredClone(state.settings.slots);
+  const sepCa = usesSeparateCorrectAbove(state.settings);
   document.querySelectorAll('.set-slot-time').forEach(sel => {
     const idx = Number(sel.dataset.idx);
     const f = sel.dataset.field;
@@ -590,14 +602,17 @@ function readDraftSlotsFromDom() {
   });
   draft.forEach(s => {
     s.label = formatSlotFullLabel(s.startHour, s.endHour, draft.length);
+    if (!sepCa && s.target !== '') {
+      s.correctAbove = s.target;
+    }
   });
   return draft;
 }
 
-function readDraftReductionModesFromDom() {
+function readDraftSensitivityModesFromDom() {
   const rows = document.querySelectorAll('.mode-editor-row');
-  if (rows.length === 0) return state.settings.reductionModes;
-  const draft = structuredClone(state.settings.reductionModes);
+  if (rows.length === 0) return state.settings.sensitivityModes;
+  const draft = structuredClone(state.settings.sensitivityModes);
   document.querySelectorAll('.set-mode-label').forEach(el => {
     const idx = Number(el.dataset.idx);
     if (draft[idx]) draft[idx].label = el.value.slice(0, 24);
@@ -606,8 +621,13 @@ function readDraftReductionModesFromDom() {
     const idx = Number(el.dataset.idx);
     const raw = String(el.value).trim().replace(',', '.');
     if (draft[idx] && raw !== '') {
-      const n = Math.abs(Number(raw));
-      if (Number.isFinite(n)) draft[idx].reductionPct = Math.min(85, Math.max(0, Math.round(n)));
+      const mag = Math.abs(Number(raw));
+      if (Number.isFinite(mag)) {
+        const isPos = draft[idx].adjustmentPct > 0 || el.dataset.dir === 'pos';
+        draft[idx].adjustmentPct = isPos
+          ? Math.min(100, Math.round(mag))
+          : -Math.min(85, Math.round(mag));
+      }
     }
   });
   return draft;
@@ -618,7 +638,7 @@ function syncDraftSettingsFromDom() {
     state.settings.slots = readDraftSlotsFromDom();
   }
   if (document.querySelectorAll('.mode-editor-row').length > 0) {
-    state.settings.reductionModes = readDraftReductionModesFromDom();
+    state.settings.sensitivityModes = readDraftSensitivityModesFromDom();
   }
 
   const maxBEl = document.getElementById('set-maxBolus');
@@ -669,6 +689,7 @@ function updateScheduleCheckInPlace() {
 function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   const s = state.settings;
   const u = getUnitConfig(s.bgUnit);
+  const sepCa = usesSeparateCorrectAbove(s);
   const check = validateSchedule24h(s.slots);
   const clientId = getEffectiveGoogleClientId();
   const driveConnected = hasActiveDriveToken() && state.driveUser;
@@ -732,19 +753,20 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
         ` : ''}
       </div>
 
-      ${!isOnboardingSetup ? `
-        <div class="card">
-          <div class="card-title" style="margin-bottom:10px;">Appearance</div>
-          <div class="pill-strip" style="margin-bottom:12px;">
-            <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
-            <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
-            <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
-          </div>
+      <!-- Appearance at the Bottom of Step 1 -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Appearance</div>
+        <div class="pill-strip" style="margin-bottom:${isOnboardingSetup ? '0' : '12px'};">
+          <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
+          <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
+          <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
+        </div>
+        ${!isOnboardingSetup ? `
           <div style="padding-top:12px; border-top:1px solid var(--border-subtle);">
             <button type="button" class="btn-danger-ghost" data-action="open-confirm-erase">Erase All Data &amp; Reset GlucoFox</button>
           </div>
-        </div>
-      ` : ''}
+        ` : ''}
+      </div>
     `;
   }
 
@@ -752,10 +774,23 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
     return `
       <div class="card param-section-card param-sec-blue" style="margin-top:0;">
         <div class="section-eyebrow eyebrow-blue">STEP 2 OF 6 &middot; REQUIRED BASICS</div>
-        <div class="card-title" style="margin-bottom:6px;">Units, Step Size &amp; Safety Cap</div>
-        <p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 14px; line-height:1.45;">
-          Choose your blood glucose unit, your pump or pen dosing increment, and a mandatory maximum single bolus limit.
+        <div class="card-title" style="margin-bottom:6px;">Delivery Device, Units &amp; Safety Cap</div>
+        <p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
+          Selecting your insulin delivery type tailors Step 3 so you only enter parameters your pump or pen actually uses.
         </p>
+
+        <label class="param-field-lbl">Insulin Delivery Equipment</label>
+        <div class="equip-grid">
+          ${EQUIPMENT_OPTIONS.map(eq => `
+            <button type="button" class="equip-option-btn ${s.equipmentType === eq.id ? 'selected' : ''}" data-action="set-equipment" data-equip="${eq.id}">
+              <div>
+                <div style="font-size:13.5px; font-weight:700;">${escapeHtml(eq.label)}</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:1px;">${escapeHtml(eq.sub)}</div>
+              </div>
+              <span class="equip-radio-dot"></span>
+            </button>
+          `).join('')}
+        </div>
 
         <label class="param-field-lbl">Blood Glucose Units</label>
         <div class="pill-strip pill-strip-2">
@@ -763,7 +798,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
           <button type="button" class="pill-btn ${s.bgUnit === 'mmol' ? 'selected' : ''}" data-action="set-bg-unit" data-unit="mmol">mmol/L (e.g. 6.1)</button>
         </div>
 
-        <label class="param-field-lbl" style="margin-top:12px;">Insulin Dosing Increment</label>
+        <label class="param-field-lbl" style="margin-top:10px;">Insulin Dosing Increment</label>
         <div class="pill-strip">
           ${BOLUS_STEP_OPTIONS.map(opt => `
             <button type="button" class="pill-btn ${Number(s.bolusStepU) === opt.value ? 'selected' : ''}" data-action="set-bolus-step" data-step="${opt.value}">
@@ -772,7 +807,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
           `).join('')}
         </div>
 
-        <div style="background:var(--rose-soft); border:1px solid rgba(244, 63, 94, 0.25); padding:12px 13px; border-radius:13px; margin-top:12px;">
+        <div style="background:var(--rose-soft); border:1px solid rgba(244, 63, 94, 0.25); padding:12px 13px; border-radius:13px; margin-top:10px;">
           <label for="set-maxBolus" style="font-size:13px; font-weight:700; color:var(--rose); display:block;">
             🛑 Max Single Bolus Safety Cap (U) — Required
           </label>
@@ -781,17 +816,6 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
           </div>
           <input id="set-maxBolus" class="text-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${escapeHtml(s.maxBolusU)}" style="font-weight:800;" />
         </div>
-
-        ${isOnboardingSetup ? `
-          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
-            <label class="param-field-lbl">Appearance</label>
-            <div class="pill-strip" style="margin-bottom:0;">
-              <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
-              <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
-              <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
-            </div>
-          </div>
-        ` : ''}
       </div>
     `;
   }
@@ -802,9 +826,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
         <div class="section-eyebrow eyebrow-blue">STEP 3 OF 6 &middot; REQUIRED RATIOS</div>
         <div class="card-header-row" style="margin-bottom:4px;">
           <span class="card-title">Time-of-Day Insulin Ratios (${s.slots.length}/6)</span>
-          ${s.slots.length < 6 ? `
-            <button type="button" class="btn-recalc" style="padding:6px 11px; font-size:12px;" data-action="add-slot">+ Add Slot</button>
-          ` : ''}
+          <span class="badge badge-blue" style="font-size:11px;">${sepCa ? 'Omnipod (4 fields)' : 'Universal (3 fields)'}</span>
         </div>
 
         <div class="section-explainer-box">
@@ -812,10 +834,17 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
           <ul class="explainer-bullets">
             <li><b>ICR (g/U):</b> Grams of total carbohydrate covered by 1 unit of insulin.</li>
             <li><b>ISF (${u.isfLabel}):</b> How much 1 unit lowers your blood sugar.</li>
-            <li><b>Target &amp; Correct &gt; (${u.label}):</b> Your goal blood sugar, and the threshold above which positive correction begins.</li>
+            <li><b>Target (${u.label}):</b> Your goal blood sugar${sepCa ? '.' : ' (corrections start above Target).'}</li>
+            ${sepCa ? `<li><b>Correct &gt; (${u.label}):</b> Omnipod threshold above which positive correction begins.</li>` : ''}
           </ul>
-          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Read Chapter 1: Core Ratios guide &rarr;</button>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Open Learning Center: Core Ratios &rarr;</button>
         </div>
+
+        ${s.slots.length < 6 ? `
+          <button type="button" class="btn-recalc" style="width:100%; justify-content:center; margin-bottom:10px;" data-action="add-slot">
+            + Time slot
+          </button>
+        ` : ''}
 
         ${s.slots.map((slot, idx) => {
           const durH = getSlotDurationHours(slot.startHour, slot.endHour, s.slots.length);
@@ -850,7 +879,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
                 </div>
               ` : ''}
 
-              <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; font-size:11.5px;">
+              <div style="display:grid; grid-template-columns:${sepCa ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)'}; gap:8px; font-size:11.5px;">
                 <div>
                   <label class="param-field-lbl">ICR (g/U)</label>
                   <input class="text-input set-slot-in" data-idx="${idx}" data-field="icr" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIcr}" value="${escapeHtml(slot.icr)}" style="padding:8px 10px; font-weight:700;" />
@@ -863,10 +892,12 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
                   <label class="param-field-lbl">Target (${u.label})</label>
                   <input class="text-input set-slot-in" data-idx="${idx}" data-field="target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderTarget}" value="${escapeHtml(slot.target)}" style="padding:8px 10px; font-weight:700;" />
                 </div>
-                <div>
-                  <label class="param-field-lbl">Correct &gt; (${u.label})</label>
-                  <input class="text-input set-slot-in" data-idx="${idx}" data-field="correctAbove" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderCorrAbove}" value="${escapeHtml(slot.correctAbove)}" style="padding:8px 10px; font-weight:700;" />
-                </div>
+                ${sepCa ? `
+                  <div>
+                    <label class="param-field-lbl">Correct &gt; (${u.label})</label>
+                    <input class="text-input set-slot-in" data-idx="${idx}" data-field="correctAbove" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderCorrAbove}" value="${escapeHtml(slot.correctAbove)}" style="padding:8px 10px; font-weight:700;" />
+                  </div>
+                ` : ''}
               </div>
             </div>
           `;
@@ -897,7 +928,9 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
             <li><b>Fat &amp; Protein Gates:</b> Minimum grams needed before GlucoFox suggests an Extended Bolus—keeping everyday lean meals 100% immediate.</li>
             <li><b>Heavy-Fat Delay (&ge;g):</b> Above 35g fat (pizza/burgers), stomach emptying slows, shifting 25% of meal carbs into the extended portion.</li>
           </ul>
-          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="fpu">Read Chapter 2: Full FPU &amp; Katie Bartel guide &rarr;</button>
+          <button type="button" class="explainer-link-btn" style="color:var(--orange);" data-action="open-resources" data-topic="fpu">
+            🎬 Watch 1-Min FPU Video &amp; Guide in Learning Center &rarr;
+          </button>
         </div>
 
         ${s.fpuEnabled !== false ? `
@@ -947,7 +980,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
             <li><b>Don't wear a CGM?</b> Switch the toggle above to <b>Off</b>—the arrow bar will disappear completely from your calculator.</li>
             <li><b>All 4 directions are independent:</b> You can make upward additions gentler than downward protections (or enter <b>0</b> on any direction you want ignored).</li>
           </ul>
-          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Read Chapter 3: CGM Trend Arrow safety guide &rarr;</button>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Open Learning Center: CGM Trend Arrows &rarr;</button>
         </div>
 
         ${s.cgmEnabled !== false ? `
@@ -980,47 +1013,54 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
     `;
   }
 
-  // Step 6: Custom Bolus Reduction Modes
+  // Step 6: Sensitivity & Activity Modes (both −% reductions and +% increases like Sick +25%)
   return `
     <div class="card param-section-card param-sec-green" style="margin-top:0;">
       <div class="section-eyebrow eyebrow-green">STEP 6 OF 6 &middot; OPTIONAL MODULE</div>
       <div class="card-header-row" style="margin-bottom:4px;">
-        <span class="card-title">Bolus Reduction Modes</span>
-        <button type="button" class="module-toggle-btn ${s.reductionModesEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="reductionModesEnabled">
-          <span class="toggle-dot"></span> ${s.reductionModesEnabled !== false ? 'Enabled' : 'Off'}
+        <span class="card-title">Sensitivity Modes</span>
+        <button type="button" class="module-toggle-btn ${s.sensitivityModesEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="sensitivityModesEnabled">
+          <span class="toggle-dot"></span> ${s.sensitivityModesEnabled !== false ? 'Enabled' : 'Off'}
         </button>
       </div>
 
       <div class="section-explainer-box">
-        <b>Why use reduction modes?</b> Physical movement within 2 hours of eating (walking, workouts, swimming, chores) accelerates insulin absorption and increases low risk—often requiring <b>15%–50% less meal insulin</b>.
+        <b>Workouts (−%) &amp; Illness / Resistance (+%):</b> Physical activity within 2 hours of eating increases insulin sensitivity (needing less bolus), while illness, stress, or resistant days temporarily increase insulin needs.
         <ul class="explainer-bullets">
-          <li><b>Make them yours:</b> Rename or edit <b>Walk</b> and <b>Gym</b>, delete ones you don't use, or tap <b>+ Add Reduction Mode</b> for custom presets (like <i>Swim −45%</i> or <i>Cycle Day 1 −20%</i>). <b>Rest (0%)</b> is always included automatically.</li>
+          <li><b>Tap <code>−</code> or <code>+</code> on any mode:</b> Use <b>−%</b> for workouts (like <b>Walk −25%</b> or <b>Gym −40%</b>) and <b>+%</b> for resistant days (like <b>Sick +25%</b>). <b>Rest (0%)</b> is always included automatically.</li>
         </ul>
-        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="activity">Read Chapter 4: Exercise Consensus guidelines &rarr;</button>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="sensitivity">Open Learning Center: Sensitivity &amp; Sick Days &rarr;</button>
       </div>
 
-      ${s.reductionModesEnabled !== false ? `
+      ${s.sensitivityModesEnabled !== false ? `
         <div class="mode-editor-list">
-          ${s.reductionModes.map((m, idx) => `
-            <div class="mode-editor-row">
-              <input class="text-input set-mode-label" data-idx="${idx}" type="text" placeholder="Mode name (e.g. Swim)" value="${escapeHtml(m.label)}" style="padding:8px 10px; font-weight:700;" aria-label="Reduction mode ${idx + 1} name" />
-              <div class="mode-pct-wrap">
-                <span class="mode-pct-prefix">&minus;</span>
-                <input class="text-input set-mode-pct" data-idx="${idx}" type="text" inputmode="decimal" autocomplete="off" placeholder="25" value="${escapeHtml(m.reductionPct)}" style="padding:8px 24px 8px 22px; font-weight:700; text-align:right;" aria-label="Reduction mode ${idx + 1} percentage" />
-                <span class="mode-pct-suffix">%</span>
+          ${s.sensitivityModes.map((m, idx) => {
+            const isPos = Number(m.adjustmentPct) > 0;
+            const mag = Math.abs(Math.round(Number(m.adjustmentPct) || 0));
+            return `
+              <div class="mode-editor-row">
+                <input class="text-input set-mode-label" data-idx="${idx}" type="text" placeholder="Mode (e.g. Run, Sick)" value="${escapeHtml(m.label)}" style="padding:8px 10px; font-weight:700;" aria-label="Sensitivity mode ${idx + 1} name" />
+                <div class="dir-toggle-group" role="group" aria-label="Decrease or increase">
+                  <button type="button" class="dir-btn ${!isPos ? 'active-neg' : ''}" data-action="set-mode-dir" data-idx="${idx}" data-dir="neg" title="Reduce bolus (−%)">&minus;</button>
+                  <button type="button" class="dir-btn ${isPos ? 'active-pos' : ''}" data-action="set-mode-dir" data-idx="${idx}" data-dir="pos" title="Increase bolus (+%)">+</button>
+                </div>
+                <div class="mode-pct-wrap">
+                  <input class="text-input set-mode-pct" data-idx="${idx}" data-dir="${isPos ? 'pos' : 'neg'}" type="text" inputmode="decimal" autocomplete="off" placeholder="25" value="${mag}" style="padding:8px 23px 8px 8px; font-weight:700; text-align:right;" aria-label="Sensitivity mode ${idx + 1} percentage" />
+                  <span class="mode-pct-suffix">%</span>
+                </div>
+                <button type="button" class="btn-ghost" style="padding:8px 10px; font-size:12px;" data-action="remove-sensitivity-mode" data-idx="${idx}" aria-label="Remove ${escapeHtml(m.label)}">✕</button>
               </div>
-              <button type="button" class="btn-ghost" style="padding:8px 10px; font-size:12px;" data-action="remove-reduction-mode" data-idx="${idx}" aria-label="Remove ${escapeHtml(m.label)}">✕</button>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
 
-        ${s.reductionModes.length < 8 ? `
-          <button type="button" class="btn-recalc" style="width:100%; justify-content:center;" data-action="add-reduction-mode">
-            + Add Reduction Mode
+        ${s.sensitivityModes.length < 8 ? `
+          <button type="button" class="btn-recalc" style="width:100%; justify-content:center;" data-action="add-sensitivity-mode">
+            + Sensitivity mode
           </button>
         ` : ''}
       ` : `
-        <div class="collapsed-module-note">Bolus Reduction Modes are turned Off — hidden from the calculator.</div>
+        <div class="collapsed-module-note">Sensitivity Modes are turned Off — hidden from the calculator.</div>
       `}
     </div>
   `;
@@ -1031,40 +1071,42 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
   const stepObj = SETUP_STEPS[stepNum - 1];
   const prevStep = stepNum > 1 ? SETUP_STEPS[stepNum - 2] : null;
   const nextStep = stepNum < 6 ? SETUP_STEPS[stepNum] : null;
-  const pct = Math.round((stepNum / SETUP_STEPS.length) * 100);
+  const linePct = Math.round(((stepNum - 1) / (SETUP_STEPS.length - 1)) * 100);
   const s2Ok = isStep2Valid(state.settings);
   const s3Ok = isStep3Valid(state.settings);
 
   return `
-    <!-- Step Progress & Quick Jump Navigator -->
-    <div class="card" style="padding:14px 15px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+    <!-- Connected 6-Node Setup Stepper (Visually Distinct from Warm Learning Center!) -->
+    <div class="card" style="padding:14px 14px 12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
         <div>
           <div style="font-size:15px; font-weight:800; letter-spacing:-0.015em;">
             ${isOnboardingSetup ? `Step ${stepNum} of 6: ${stepObj.title}` : `Settings: ${stepObj.title}`}
           </div>
-          <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">
-            ${isOnboardingSetup ? 'Tap any step below to jump directly' : 'Tap any category below to view or edit'}
+          <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">
+            Tap any circle below to jump between steps
           </div>
         </div>
-        <span class="badge ${s2Ok && s3Ok ? 'badge-green' : 'badge-amber'}" style="font-size:11px; flex-shrink:0;">
-          ${s2Ok && s3Ok ? '✓ Ratios Ready' : 'Setup'}
+        <span class="badge ${s2Ok && s3Ok ? 'badge-green' : 'badge-blue'}" style="font-size:11px; flex-shrink:0;">
+          ${s2Ok && s3Ok ? '✓ Ready' : `${stepNum} / 6`}
         </span>
       </div>
 
-      <div class="wizard-progress-track" style="margin-bottom:10px;">
-        <div class="wizard-progress-fill" style="width:${pct}%;"></div>
-      </div>
-
-      <div class="chapter-pill-grid">
-        ${SETUP_STEPS.map(st => {
-          const doneFlag = (st.num === 2 && s2Ok) || (st.num === 3 && s3Ok);
-          return `
-            <button type="button" class="chapter-pill-btn ${st.num === stepNum ? 'active' : ''} ${doneFlag ? 'is-complete' : ''}" data-action="goto-setup-step" data-step="${st.num}">
-              ${doneFlag && st.num !== stepNum ? '✓ ' : ''}${st.shortLabel.replace(/^\d+\.\s*/, `${st.num}. `)}
-            </button>
-          `;
-        }).join('')}
+      <div class="setup-stepper-wrap">
+        <div class="setup-stepper-line">
+          <div class="setup-stepper-line-fill" style="width:${linePct}%;"></div>
+        </div>
+        <div class="setup-stepper-nodes">
+          ${SETUP_STEPS.map(st => {
+            const doneFlag = (st.num === 2 && s2Ok) || (st.num === 3 && s3Ok);
+            return `
+              <button type="button" class="stepper-node-btn ${st.num === stepNum ? 'active' : ''} ${doneFlag ? 'is-complete' : ''}" data-action="goto-setup-step" data-step="${st.num}">
+                <span class="stepper-circle">${doneFlag && st.num !== stepNum ? '✓' : st.num}</span>
+                <span class="stepper-lbl">${st.nodeWord}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
       </div>
     </div>
 
@@ -1076,17 +1118,17 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
       <div class="wizard-footer-row">
         ${prevStep ? `
           <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">
-            &larr; ${prevStep.shortLabel}
+            &larr; ${prevStep.nodeWord}
           </button>
         ` : `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="open-resources" data-topic="overview">
-            ${ICONS.book} Library
+          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--orange);" data-action="open-resources" data-topic="fpu">
+            🎬 FPU Video
           </button>
         `}
 
         ${nextStep ? `
           <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="next-setup-step">
-            Next: ${nextStep.shortLabel} &rarr;
+            Next: ${nextStep.nodeWord} &rarr;
           </button>
         ` : `
           <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="save-settings">
@@ -1103,15 +1145,15 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
     ` : `
       <div class="wizard-footer-row">
         ${prevStep ? `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">&larr; ${prevStep.shortLabel}</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">&larr; ${prevStep.nodeWord}</button>
         ` : `
           <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="calc">&larr; Calculator</button>
         `}
 
         ${nextStep ? `
-          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${nextStep.shortLabel} &rarr;</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${nextStep.nodeWord} &rarr;</button>
         ` : `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="goto-setup-step" data-step="1">1. Overview &crarr;</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="goto-setup-step" data-step="1">Intro &crarr;</button>
         `}
       </div>
 
@@ -1152,8 +1194,8 @@ function renderCalcDetailsModalHtml() {
   const fpuScalePct = Math.round(s.fpuScale * 100);
   const actPct = Math.round(res.actMult * 100);
   const actLabel =
-    res.activeReductionPct > 0
-      ? `${res.activeModeLabel} (−${res.activeReductionPct}% → ${actPct}%)`
+    res.activeAdjustmentPct !== 0
+      ? `${res.activeModeLabel} (${formatSignedPct(res.activeAdjustmentPct)} → ${actPct}%)`
       : 'Rest (100%)';
 
   const exactFatKcal = Math.round(res.fat * 9 * 10) / 10;
@@ -1171,7 +1213,7 @@ function renderCalcDetailsModalHtml() {
     gateReason = `Triggered (${reasons.join(', ')})`;
   }
 
-  let corrFormulaText = 'If ProjBG > CorrectAbove: max(0, (ProjBG - Target) / ISF - IOB); if < Target: (ProjBG - Target) / ISF - IOB';
+  let corrFormulaText = 'If ProjBG > Threshold: max(0, (ProjBG - Target) / ISF - IOB); if < Target: (ProjBG - Target) / ISF - IOB';
   let corrMathHtml = '';
   if (!res.hasBgOrTrend) {
     corrMathHtml = res.iob > 0
@@ -1193,15 +1235,19 @@ function renderCalcDetailsModalHtml() {
 
     if (res.projectedBg > res.slot.correctAbove) {
       const rawDiffU = (res.projectedBg - res.slot.target) / res.slot.isf;
-      corrFormulaText = `ProjBG (${projFmt}) > Correct Above (${caFmt}): max(0, (ProjBG - Target) / ISF - IOB)`;
+      corrFormulaText = res.usesSeparateCorrectAbove
+        ? `ProjBG (${projFmt}) > Correct Above (${caFmt}): max(0, (ProjBG - Target) / ISF - IOB)`
+        : `ProjBG (${projFmt}) > Target (${targFmt}): max(0, (ProjBG - Target) / ISF - IOB)`;
       corrMathHtml = `${projLine}<br/>max(0, (${projFmt} - ${targFmt}) &divide; ${res.slot.isf} - ${res.iob}) = max(0, ${rawDiffU.toFixed(2)} - ${res.iob}) = <b>+${res.corrExactU.toFixed(2)} U</b>`;
     } else if (res.projectedBg < res.slot.target && s.reverseCorrection) {
       const rawDiffU = (res.projectedBg - res.slot.target) / res.slot.isf;
       corrFormulaText = `ProjBG (${projFmt}) < Target (${targFmt}) [Reverse Correction]: (ProjBG - Target) / ISF - IOB`;
       corrMathHtml = `${projLine}<br/>(${projFmt} - ${targFmt}) &divide; ${res.slot.isf} - ${res.iob} = ${rawDiffU.toFixed(2)} - ${res.iob} = <b>${res.corrExactU.toFixed(2)} U</b>`;
     } else {
-      corrFormulaText = `In range (${targFmt}–${caFmt} ${u.label}): 0 - Corr IOB`;
-      corrMathHtml = `${projLine} (inside ${targFmt}–${caFmt} buffer)<br/>0 - ${res.iob} U IOB = <b>${res.corrExactU.toFixed(2)} U</b>`;
+      corrFormulaText = res.usesSeparateCorrectAbove
+        ? `In range (${targFmt}–${caFmt} ${u.label}): 0 - Corr IOB`
+        : `At Target (${targFmt} ${u.label}): 0 - Corr IOB`;
+      corrMathHtml = `${projLine}<br/>0 - ${res.iob} U IOB = <b>${res.corrExactU.toFixed(2)} U</b>`;
     }
   }
 
@@ -1214,8 +1260,8 @@ function renderCalcDetailsModalHtml() {
     const isHeavyFat = res.fat >= s.heavyFatThresholdG;
     const carbUpfrontPct = isHeavyFat ? Math.round(s.upfrontCarbFraction * 100) : 100;
     splitFormulaText = isHeavyFat
-      ? `Heavy Fat (${res.fat}g >= ${s.heavyFatThresholdG}g): UpfrontCarbs = ${carbUpfrontPct}% Carbs * Mode; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU`
-      : `UpfrontCarbs = 100% Carbs * Mode; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU (5% split step)`;
+      ? `Heavy Fat (${res.fat}g >= ${s.heavyFatThresholdG}g): UpfrontCarbs = ${carbUpfrontPct}% Carbs * Sensitivity; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU`
+      : `UpfrontCarbs = 100% Carbs * Sensitivity; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU (5% split step)`;
     splitMathHtml = `
       Upfront carbs = ${res.carbs}g &times; ${carbUpfrontPct}% &times; ${actPct}% = <b>${res.upfrontCarbs}g</b> (${(res.mealNowFraction * 100).toFixed(1)}% of ${res.effectiveCarbs}g)<br/>
       Desired Immediate = <b>${res.desiredNowU.toFixed(2)} U</b> &rarr; <b>${res.nowPct}% Immediate (${res.nowU.toFixed(2)} U)</b> + <b>${res.extPct}% Extended (${res.extU.toFixed(2)} U)</b><br/>
@@ -1226,6 +1272,10 @@ function renderCalcDetailsModalHtml() {
   const cgmSummary = res.cgmEnabled
     ? `↓−${s.trendDownFastShift} · ↘−${s.trendDownShift} · ↗+${s.trendUpShift} · ↑+${s.trendUpFastShift}`
     : 'Off (BGM)';
+
+  const targetSummary = res.usesSeparateCorrectAbove
+    ? `${formatBgNumber(res.slot.target, res.bgUnit)} / ${formatBgNumber(res.slot.correctAbove, res.bgUnit)} ${u.label}`
+    : `${formatBgNumber(res.slot.target, res.bgUnit)} ${u.label}`;
 
   return `
     <div class="modal-backdrop-centered" data-action="close-modal-bg">
@@ -1245,12 +1295,12 @@ function renderCalcDetailsModalHtml() {
           <div class="calc-param-grid">
             <div>ICR: <b>1:${res.slot.icr} g/U</b></div>
             <div>ISF: <b>${res.slot.isf} ${u.isfLabel}</b></div>
-            <div>Target / Corr &gt;: <b>${formatBgNumber(res.slot.target, res.bgUnit)} / ${formatBgNumber(res.slot.correctAbove, res.bgUnit)} ${u.label}</b></div>
+            <div>Target${res.usesSeparateCorrectAbove ? ' / Corr >' : ''}: <b>${targetSummary}</b></div>
             <div>Step / Max Cap: <b>${res.stepU} U / ${res.maxBolusU} U</b></div>
             <div>FPU Scale: <b>${res.fpuEnabled ? `${fpuScalePct}% (1 FPU=${Math.round(10 * s.fpuScale * 10) / 10}g)` : 'Off'}</b></div>
             <div>Extend Gates: <b>${res.fpuEnabled ? `F≥${s.fatTriggerG}g · P≥${s.proteinTriggerG}g` : 'Off'}</b></div>
             <div>CGM Shifts: <b>${escapeHtml(cgmSummary)}</b></div>
-            <div>Mode: <b>${escapeHtml(actLabel)}</b></div>
+            <div>Sensitivity: <b>${escapeHtml(actLabel)}</b></div>
             <div>Inputs (C/F/P): <b>${res.carbs}g / ${res.fat}g / ${res.protein}g</b></div>
             <div>BG / Trend / IOB: <b>${res.bg > 0 ? formatBgNumber(res.bg, res.bgUnit) : '—'} · ${res.cgmEnabled ? res.trendArrow : 'Off'} · ${res.iob}U</b></div>
           </div>
@@ -1278,7 +1328,7 @@ function renderCalcDetailsModalHtml() {
             <span class="calc-step-title">2. Effective Carbs &amp; Meal Insulin</span>
             <span class="calc-step-val">${res.rawMealExactU.toFixed(2)} U</span>
           </div>
-          <div class="calc-formula-line">Effective Carbs = (Carbs + Scaled FPU Carbs) &times; Mode<br/>Meal Insulin = Effective Carbs &divide; ICR</div>
+          <div class="calc-formula-line">Effective Carbs = (Carbs + Scaled FPU Carbs) &times; Sensitivity<br/>Meal Insulin = Effective Carbs &divide; ICR</div>
           <div class="calc-math-line">
             (${res.carbs}g + ${res.scaledFpuCarbs}g) &times; ${actPct}% = <b>${res.effectiveCarbs} g</b><br/>
             ${res.effectiveCarbs}g &divide; ${res.slot.icr} g/U = <b>${res.rawMealExactU.toFixed(2)} U</b>
@@ -1334,9 +1384,15 @@ function renderApp() {
 
   const unlocked = isProfileUnlocked();
   if (!unlocked) {
+    const stepObj = SETUP_STEPS[Math.min(6, Math.max(1, state.setupStep)) - 1];
     const bodyHtml =
       state.view === 'resources'
-        ? renderResourcesLibraryViewHtml(state.resourceTopic, 'settings', `Back to Step ${state.setupStep}`)
+        ? renderResourcesLibraryViewHtml(
+            state.resourceTopic,
+            'settings',
+            `Return to Setup (Step ${stepObj.num}: ${stepObj.nodeWord})`,
+            true
+          )
         : renderPagedSettingsWizardView(true);
     root.innerHTML = `
       <div class="app-shell">
@@ -1351,9 +1407,11 @@ function renderApp() {
 
   let bodyHtml = '';
   if (state.view === 'resources') {
-    const retTarget = state.resourceReturnView === 'settings' ? 'settings' : 'calc';
-    const retLabel = retTarget === 'settings' ? 'Back to Settings' : 'Back to Calculator';
-    bodyHtml = renderResourcesLibraryViewHtml(state.resourceTopic, retTarget, retLabel);
+    const fromSettings = state.resourceReturnView === 'settings';
+    const stepObj = SETUP_STEPS[Math.min(6, Math.max(1, state.setupStep)) - 1];
+    const retTarget = fromSettings ? 'settings' : 'calc';
+    const retLabel = fromSettings ? `Return to Settings (${stepObj.nodeWord})` : 'Calculator';
+    bodyHtml = renderResourcesLibraryViewHtml(state.resourceTopic, retTarget, retLabel, fromSettings);
   } else if (state.view === 'settings') {
     bodyHtml = renderPagedSettingsWizardView(false);
   } else {
@@ -1395,6 +1453,15 @@ function bindViewEvents() {
     };
     chk1.addEventListener('change', syncBtn);
     chk2.addEventListener('change', syncBtn);
+  }
+
+  const topicSelect = document.getElementById('sel-learning-topic');
+  if (topicSelect) {
+    topicSelect.addEventListener('change', e => {
+      state.resourceTopic = normalizeResourceTopic(e.target.value);
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
 
   const fileImport = document.getElementById('file-import-json');
@@ -1468,7 +1535,7 @@ document.addEventListener('click', async e => {
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'nav') {
-    if (state.view === 'settings' || !isProfileUnlocked()) {
+    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) {
       syncDraftSettingsFromDom();
     }
     const target = btn.dataset.target;
@@ -1479,7 +1546,7 @@ document.addEventListener('click', async e => {
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'open-settings-step') {
-    if (state.view === 'settings' || !isProfileUnlocked()) syncDraftSettingsFromDom();
+    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) syncDraftSettingsFromDom();
     state.setupStep = Math.min(6, Math.max(1, Number(btn.dataset.step) || 1));
     state.view = 'settings';
     renderApp();
@@ -1503,17 +1570,31 @@ document.addEventListener('click', async e => {
         return;
       }
       if (state.setupStep === 3 && !isStep3Valid(state.settings)) {
-        // Show exact validation message from validateClinicalProfile
         const tempCheck = validateClinicalProfile({ ...state.settings, maxBolusU: state.settings.maxBolusU || 10 });
-        showToast(tempCheck.reason || 'Complete all 4 ratio fields across 24 hours first.');
+        showToast(tempCheck.reason || 'Complete all required ratio fields across 24 hours first.');
         return;
       }
     }
     state.setupStep = Math.min(6, state.setupStep + 1);
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  } else if (action === 'open-resources') {
+  } else if (action === 'set-equipment') {
     syncDraftSettingsFromDom();
+    const eqId = btn.dataset.equip;
+    const eqObj = EQUIPMENT_OPTIONS.find(x => x.id === eqId);
+    if (eqObj) {
+      state.settings.equipmentType = eqObj.id;
+      state.settings.bolusStepU = eqObj.defaultStepU;
+      if (!eqObj.usesSeparateCorrectAbove) {
+        state.settings.slots = state.settings.slots.map(s => ({
+          ...s,
+          correctAbove: s.target !== '' ? s.target : s.correctAbove
+        }));
+      }
+      renderApp();
+    }
+  } else if (action === 'open-resources') {
+    if (state.view === 'settings' || !isProfileUnlocked()) syncDraftSettingsFromDom();
     state.resourceReturnView = state.view === 'calc' && isProfileUnlocked() ? 'calc' : 'settings';
     state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'overview');
     state.view = 'resources';
@@ -1526,24 +1607,33 @@ document.addEventListener('click', async e => {
   } else if (action === 'toggle-module') {
     syncDraftSettingsFromDom();
     const modKey = btn.dataset.module;
-    if (['fpuEnabled', 'cgmEnabled', 'reductionModesEnabled'].includes(modKey)) {
+    if (['fpuEnabled', 'cgmEnabled', 'sensitivityModesEnabled'].includes(modKey)) {
       state.settings[modKey] = state.settings[modKey] === false;
       renderApp();
     }
-  } else if (action === 'add-reduction-mode') {
-    syncDraftSettingsFromDom();
-    if (state.settings.reductionModes.length >= 8) return;
-    state.settings.reductionModes.push({
-      id: `mode_${Date.now().toString(36)}`,
-      label: '',
-      reductionPct: 20
-    });
-    renderApp();
-  } else if (action === 'remove-reduction-mode') {
+  } else if (action === 'set-mode-dir') {
     syncDraftSettingsFromDom();
     const idx = Number(btn.dataset.idx);
-    const removed = state.settings.reductionModes[idx];
-    state.settings.reductionModes.splice(idx, 1);
+    const dir = btn.dataset.dir;
+    if (state.settings.sensitivityModes[idx]) {
+      const mag = Math.abs(Math.round(Number(state.settings.sensitivityModes[idx].adjustmentPct) || 20)) || 20;
+      state.settings.sensitivityModes[idx].adjustmentPct = dir === 'pos' ? Math.min(100, mag) : -Math.min(85, mag);
+      renderApp();
+    }
+  } else if (action === 'add-sensitivity-mode') {
+    syncDraftSettingsFromDom();
+    if (state.settings.sensitivityModes.length >= 8) return;
+    state.settings.sensitivityModes.push({
+      id: `mode_${Date.now().toString(36)}`,
+      label: '',
+      adjustmentPct: -20
+    });
+    renderApp();
+  } else if (action === 'remove-sensitivity-mode') {
+    syncDraftSettingsFromDom();
+    const idx = Number(btn.dataset.idx);
+    const removed = state.settings.sensitivityModes[idx];
+    state.settings.sensitivityModes.splice(idx, 1);
     if (removed && state.inputs.activity === removed.id) {
       state.inputs.activity = 'none';
     }
@@ -1572,12 +1662,16 @@ document.addEventListener('click', async e => {
     state.inputs.carbs = '';
     state.inputs.fat = '';
     state.inputs.protein = '';
+    state.inputs.activity = 'none';
     ['in-bg', 'in-iob', 'in-carbs', 'in-fat', 'in-protein'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = '';
     });
     document.querySelectorAll('[data-action="pick-trend"]').forEach(b => {
       b.classList.toggle('selected', b.dataset.trend === 'flat');
+    });
+    document.querySelectorAll('[data-action="pick-act"]').forEach(b => {
+      b.classList.toggle('selected', b.dataset.act === 'none');
     });
     updateHeaderSlotBadgeInPlace();
     updateLiveResultOnly();
@@ -1710,7 +1804,6 @@ document.addEventListener('click', async e => {
     syncDraftSettingsFromDom();
     const check = validateClinicalProfile(state.settings);
     if (!check.valid) {
-      // Automatically jump to the exact step needing attention!
       if (!isStep2Valid(state.settings)) {
         state.setupStep = 2;
       } else if (!isStep3Valid(state.settings)) {
@@ -1728,7 +1821,7 @@ document.addEventListener('click', async e => {
     if (!state.inputs.slotManualOverride || !state.settings.slots.some(s => s.id === state.inputs.slotId)) {
       state.inputs.slotId = detectTimeSlotId(new Date(), state.settings);
     }
-    if (state.inputs.activity !== 'none' && !state.settings.reductionModes.some(m => m.id === state.inputs.activity)) {
+    if (state.inputs.activity !== 'none' && !state.settings.sensitivityModes.some(m => m.id === state.inputs.activity)) {
       state.inputs.activity = 'none';
     }
 

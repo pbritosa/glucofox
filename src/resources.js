@@ -1,62 +1,57 @@
 /**
- * GlucoFox Read Me & Paged Clinical Resources Library (#WeAreNotWaiting)
- * Organized as a clean 6-chapter, 1-page-at-a-time interactive reader with
- * instant chapter jumping and Previous / Next navigation.
+ * GlucoFox Read Me & Learning Center (#WeAreNotWaiting)
+ * Intentionally styled as a warm editorial Learning Center with a Topic Dropdown
+ * (distinct from the numbered circle Setup Stepper) + embedded 1-minute FPU video!
  */
 
 export const RESOURCE_CHAPTERS = [
   {
     id: 'overview',
-    num: 1,
-    shortTitle: '1. Core Ratios',
-    fullTitle: 'Core Insulin Ratios, IOB & Safety Guardrails',
-    eyebrow: 'CHAPTER 1 OF 6 · CORE FOUNDATION',
+    shortTitle: 'Core Ratios & Pump / Pen Differences',
+    fullTitle: 'Core Insulin Ratios Across Pumps & Pens',
+    eyebrow: 'LEARNING GUIDE · CORE FOUNDATION',
     eyebrowClass: 'eyebrow-blue'
   },
   {
     id: 'fpu',
-    num: 2,
-    shortTitle: '2. Fat-Protein',
+    shortTitle: '🎬 Fat-Protein Units (FPUs) + 1-Min Video',
     fullTitle: 'Fat-Protein Units (FPUs) & Gastric Delay',
-    eyebrow: 'CHAPTER 2 OF 6 · WARSAW & KATIE BARTEL RD',
+    eyebrow: 'LEARNING GUIDE · WARSAW & KATIE BARTEL RD',
     eyebrowClass: 'eyebrow-orange'
   },
   {
     id: 'cgm',
-    num: 3,
-    shortTitle: '3. CGM Arrows',
+    shortTitle: 'CGM Trend Arrows (Optional & 4-Way)',
     fullTitle: 'CGM Trend Arrows (Optional & 4-Way Tunable)',
-    eyebrow: 'CHAPTER 3 OF 6 · 30-MINUTE MOMENTUM',
+    eyebrow: 'LEARNING GUIDE · 30-MINUTE MOMENTUM',
     eyebrowClass: 'eyebrow-indigo'
   },
   {
-    id: 'activity',
-    num: 4,
-    shortTitle: '4. Reductions',
-    fullTitle: 'Bolus Reduction Modes (Activity & Life Presets)',
-    eyebrow: 'CHAPTER 4 OF 6 · EXERCISE & SENSITIVITY',
+    id: 'sensitivity',
+    shortTitle: 'Sensitivity Modes (Activity −% & Sick +%)',
+    fullTitle: 'Sensitivity Modes: Workouts (−%) & Sick Days (+%)',
+    eyebrow: 'LEARNING GUIDE · SENSITIVITY & ILLNESS',
     eyebrowClass: 'eyebrow-green'
   },
   {
     id: 'pumps-pens',
-    num: 5,
-    shortTitle: '5. Pumps & Pens',
-    fullTitle: 'Delivering Splits on Pumps vs. Smart Pens (MDI)',
-    eyebrow: 'CHAPTER 5 OF 6 · PRACTICAL DELIVERY',
+    shortTitle: 'Delivering Splits on Pumps vs. Pens',
+    fullTitle: 'Delivering Extended Splits on Pumps vs. Pens (MDI)',
+    eyebrow: 'LEARNING GUIDE · PRACTICAL DELIVERY',
     eyebrowClass: 'eyebrow-blue'
   },
   {
     id: 'references',
-    num: 6,
-    shortTitle: '6. Papers & Links',
+    shortTitle: 'Scientific Papers & Open-Source Links',
     fullTitle: 'Peer-Reviewed Papers & Open-Source Links',
-    eyebrow: 'CHAPTER 6 OF 6 · CLINICAL BIBLIOGRAPHY',
+    eyebrow: 'LEARNING GUIDE · CLINICAL BIBLIOGRAPHY',
     eyebrowClass: 'eyebrow-blue'
   }
 ];
 
 export function normalizeResourceTopic(topic) {
   if (!topic || topic === 'top') return 'overview';
+  if (topic === 'activity') return 'sensitivity';
   return RESOURCE_CHAPTERS.some(c => c.id === topic) ? topic : 'overview';
 }
 
@@ -76,7 +71,7 @@ export function renderReadMeSummaryCardHtml() {
           <div class="pillar-num pillar-blue">1</div>
           <div>
             <div class="pillar-title">Core Carbs &amp; Glucose Correction <span class="mini-tag tag-req">Required</span></div>
-            <div class="pillar-desc">Your personal time-of-day Carb Ratio (<b>ICR</b>), Correction Factor (<b>ISF</b>), Target Glucose, and active Correction <b>IOB</b>.</div>
+            <div class="pillar-desc">Adapts to your equipment: <b>ICR</b>, <b>ISF</b>, and <b>Target</b> for all pumps &amp; pens (plus Omnipod's optional <b>Correct Above</b> threshold).</div>
           </div>
         </div>
 
@@ -99,23 +94,52 @@ export function renderReadMeSummaryCardHtml() {
         <div class="readme-pillar">
           <div class="pillar-num pillar-green">4</div>
           <div>
-            <div class="pillar-title">Bolus Reduction Modes <span class="mini-tag tag-opt">Optional</span></div>
-            <div class="pillar-desc">Custom percentage reductions for walks, gym, swimming, or high-sensitivity days.</div>
+            <div class="pillar-title">Sensitivity Modes (−% &amp; +%) <span class="mini-tag tag-opt">Optional</span></div>
+            <div class="pillar-desc">Custom percentage adjustments—reduce doses for workouts (<b>Walk −25%</b>, <b>Gym −40%</b>) or boost doses on resistant days (<b>Sick +25%</b>).</div>
           </div>
         </div>
       </div>
 
       <div class="readme-links-box">
         <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:7px; letter-spacing:0.04em;">
-          JUMP TO A CHAPTER IN THE RESOURCE LIBRARY
+          EXPLORE THE GLUCOFOX LEARNING CENTER
         </div>
-        <div class="resource-chip-grid">
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="fpu">🥑 2. Fat-Protein Guide</button>
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="cgm">📈 3. CGM Arrows Guide</button>
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="activity">🏃 4. Reduction Modes</button>
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="references">🔬 6. Scientific Papers</button>
+        <button type="button" class="video-promo-btn" data-action="open-resources" data-topic="fpu">
+          <span style="font-size:18px;">🎬</span>
+          <span style="text-align:left; flex:1;">
+            <b style="display:block; font-size:13px;">Watch: What Is an FPU? (1-Min Video)</b>
+            <span style="font-size:11.5px; opacity:0.88; font-weight:500;">Visual guide to delayed fat &amp; protein spikes</span>
+          </span>
+          <span>&rarr;</span>
+        </button>
+        <div class="resource-chip-grid" style="margin-top:8px;">
+          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="overview">💉 Pumps &amp; Pens Ratios</button>
+          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="cgm">📈 CGM Arrows Guide</button>
+          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="sensitivity">🌡️ Sensitivity &amp; Sick Days</button>
+          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="references">🔬 Scientific Papers</button>
         </div>
       </div>
+    </div>
+  `;
+}
+
+function renderFpuVideoEmbedHtml() {
+  return `
+    <div class="fpu-video-card">
+      <div class="fpu-video-header">
+        <span class="badge badge-orange" style="font-size:11px;">🎬 1-Minute Learning Center Video</span>
+        <span style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">Sound On 🔊</span>
+      </div>
+      <video
+        class="fpu-video-player"
+        controls
+        playsinline
+        preload="metadata"
+        poster="./fpu-poster.jpg"
+      >
+        <source src="./fpu-explainer.mp4" type="video/mp4" />
+        Your browser does not support embedded HTML5 video.
+      </video>
     </div>
   `;
 }
@@ -125,18 +149,21 @@ function renderChapterBodyHtml(chapterId) {
     case 'overview':
       return `
         <p class="resource-p">
-          Your baseline meal and correction dose comes from four clinician-prescribed numbers that can stay constant all day (1 slot) or vary across up to 6 time-of-day blocks (for example, stronger morning ratios for Dawn Phenomenon):
+          Across almost all insulin pumps and smart pens, three core ratio numbers are universal—while one fourth threshold is specific to Omnipod:
         </p>
         <ul class="resource-list">
-          <li><b>Insulin-to-Carb Ratio (ICR, g/U):</b> How many grams of total carbohydrate are covered by <code>1.0 U</code> of rapid-acting insulin. Smaller numbers mean stronger insulin doses.</li>
-          <li><b>Correction Factor / Sensitivity (ISF):</b> How much <code>1.0 U</code> of insulin lowers your blood glucose (in <code>mg/dL</code> or <code>mmol/L</code>).</li>
-          <li><b>Target &amp; Correct-Above Threshold:</b> GlucoFox only adds positive correction insulin when your (projected) glucose exceeds <b>Correct Above</b>, aiming back to <b>Target</b>. When below Target, <b>Reverse Correction</b> gently trims meal insulin to protect against post-meal lows.</li>
-          <li><b>Correction IOB &amp; Max Bolus Cap:</b> Active leftover Correction Insulin on Board is subtracted so corrections aren't stacked, and your mandatory <b>Max Single Bolus Cap</b> acts as a hard ceiling against accidental carb or BG typos.</li>
+          <li><b>Insulin-to-Carb Ratio (ICR, g/U) — Universal:</b> How many grams of total carbohydrate are covered by <code>1.0 U</code> of rapid-acting insulin. Smaller numbers mean stronger insulin doses.</li>
+          <li><b>Correction Factor / Sensitivity (ISF) — Universal:</b> How much <code>1.0 U</code> of insulin lowers your blood glucose (in <code>mg/dL</code> or <code>mmol/L</code>).</li>
+          <li><b>Target Glucose — Universal:</b> The goal blood sugar your correction aims for. On <b>Tandem, Medtronic, Ypsomed, InPen, DIY Loop, and MDI pens</b>, positive corrections begin immediately above Target.</li>
+          <li><b>Correct Above — Omnipod Only:</b> Omnipod 5 and Omnipod Dash let you set a slightly higher buffer (e.g. Target <code>110</code>, Correct Above <code>120</code>) before positive corrections kick in. Selecting your delivery device in Step 2 shows or hides this box automatically so you only enter parameters your equipment actually uses.</li>
+          <li><b>Reverse Correction, IOB &amp; Max Bolus Cap:</b> Below Target, Reverse Correction gently trims meal insulin to protect against post-meal lows; leftover Correction IOB prevents stacking; and your mandatory <b>Max Single Bolus Cap</b> guards against typos.</li>
         </ul>
       `;
 
     case 'fpu':
       return `
+        ${renderFpuVideoEmbedHtml()}
+
         <p class="resource-p">
           Have you ever nailed the carb count for pizza, sushi with tempura, steak, or creamy pasta—looked totally in range 90 minutes later—and then climbed sharply <b>3 to 6 hours after eating</b>? Two biological mechanisms cause this:
         </p>
@@ -174,15 +201,16 @@ function renderChapterBodyHtml(chapterId) {
         </ul>
       `;
 
-    case 'activity':
+    case 'sensitivity':
       return `
         <p class="resource-p">
-          When rapid-acting meal insulin is active (within <b>1–2 hours after a bolus</b>), physical movement accelerates insulin absorption and muscle glucose uptake. Consensus Type 1 Diabetes exercise guidelines (Riddell et al., <i>The Lancet Diabetes &amp; Endocrinology</i>) recommend reducing pre-meal boluses when activity is planned within 2 hours:
+          Real-life insulin sensitivity isn't static—physical activity makes insulin work <i>faster and stronger</i>, whereas illness, fever, or acute stress triggers counter-regulatory hormones that cause temporary <i>insulin resistance</i>:
         </p>
         <ul class="resource-list">
-          <li><b>Light-to-Moderate Aerobic Activity (Brisk Walk, Errands, Gentle Cycling):</b> Commonly <b><code>−20%</code> to <code>−30%</code></b> meal bolus reduction.</li>
-          <li><b>Sustained Aerobic / Mixed Gym / Swimming:</b> Commonly <b><code>−35%</code> to <code>−50%</code></b> meal bolus reduction (often paired with temporary basal reduction or Exercise Mode on pumps).</li>
-          <li><b>Custom Personal Modes:</b> In Settings (or Onboarding Step 6), you can rename, edit, delete, or add up to 8 custom presets (e.g., <i>Dog Walk −15%</i>, <i>Swim −45%</i>, <i>Cycle Day 1 −20%</i>)—or toggle Reduction Modes off completely.</li>
+          <li><b>Light-to-Moderate Activity (e.g., Walk <code>−25%</code>):</b> Consensus Type 1 Diabetes exercise guidelines (Riddell et al., <i>The Lancet Diabetes &amp; Endocrinology</i>) commonly recommend <b><code>−20%</code> to <code>−30%</code></b> less meal insulin when brisk walking or errands fall within 2 hours of eating.</li>
+          <li><b>Workouts &amp; Training (e.g., Gym <code>−40%</code>):</b> Sustained aerobic or mixed workouts within 2 hours of eating commonly require <b><code>−35%</code> to <code>−50%</code></b> less meal insulin (often paired with temporary basal reduction or Exercise Mode on pumps).</li>
+          <li><b>Illness &amp; Resistance Days (e.g., Sick <code>+25%</code>):</b> Colds, viral illness, stress, or luteal-phase hormone shifts frequently boost meal insulin requirements by <b><code>+15%</code> to <code>+30%</code></b>. Always check ketones when ill and follow your clinic's Sick-Day rules.</li>
+          <li><b>Fully Customizable:</b> In Step 6 (Sensitivity), tap <code>−</code> (Reduce) or <code>+</code> (Increase) on any preset to tailor modes for your own life, or toggle Sensitivity Modes off completely.</li>
         </ul>
       `;
 
@@ -190,7 +218,7 @@ function renderChapterBodyHtml(chapterId) {
       return `
         <ul class="resource-list">
           <li><b>Insulin Pumps (Manual Mode / Extended / Dual-Wave Bolus):</b> Set your dosing increment to <code>0.05 U</code> (or <code>0.1 U</code>). When an Extended Split activates, program the <b>Immediate % / Extended %</b> and <b>Duration Hours</b> shown on the Blue/Orange split bar. <i>(Note: Automated/AID modes often disable native extended boluses; many AID users switch briefly to Manual Mode for heavy FPU meals or log delayed slow-carb entries per their clinician's guidance.)</i></li>
-          <li><b>Multiple Daily Injections (MDI) / Smart Pens:</b> Set your dosing increment to <code>0.5 U</code> (half-unit pen) or <code>0.1 U</code>. Because pens cannot drip insulin continuously over 4 hours, MDI users who dose for fat/protein typically discuss delivering the <b>Immediate</b> portion upfront and evaluating a smaller follow-up dose 1.5–2.5 hours later based on CGM readings with their care team.</li>
+          <li><b>Multiple Daily Injections (MDI) / Smart Pens:</b> Select <b>Insulin Pen / MDI</b> in Step 2 (<code>0.5 U</code> or <code>0.1 U</code> increment). Because pens cannot drip insulin continuously over 4 hours, MDI users who dose for fat/protein typically discuss delivering the <b>Immediate</b> portion upfront and evaluating a smaller follow-up dose 1.5–2.5 hours later based on CGM readings with their care team.</li>
         </ul>
       `;
 
@@ -240,52 +268,67 @@ function renderChapterBodyHtml(chapterId) {
   }
 }
 
-export function renderResourcesLibraryViewHtml(activeTopic = 'overview', returnTarget = 'calc', returnLabel = 'Back to Calculator') {
+export function renderResourcesLibraryViewHtml(
+  activeTopic = 'overview',
+  returnTarget = 'calc',
+  returnLabel = 'Back to Calculator',
+  fromSetupMode = false
+) {
   const cleanId = normalizeResourceTopic(activeTopic);
   const idx = RESOURCE_CHAPTERS.findIndex(c => c.id === cleanId);
   const chapter = RESOURCE_CHAPTERS[idx >= 0 ? idx : 0];
   const prevChap = idx > 0 ? RESOURCE_CHAPTERS[idx - 1] : null;
   const nextChap = idx < RESOURCE_CHAPTERS.length - 1 ? RESOURCE_CHAPTERS[idx + 1] : null;
-  const pct = Math.round(((idx + 1) / RESOURCE_CHAPTERS.length) * 100);
 
   return `
-    <!-- Chapter Navigator Card -->
-    <div class="card" style="padding:14px 15px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px;">
-        <div>
-          <div style="font-size:15px; font-weight:800; letter-spacing:-0.015em;">📚 Resource Library</div>
-          <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">Chapter ${chapter.num} of ${RESOURCE_CHAPTERS.length}</div>
+    ${fromSetupMode ? `
+      <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
+        <span>&larr; ${returnLabel}</span>
+        <span style="font-size:11px; opacity:0.85; font-weight:600;">Draft saved ✓</span>
+      </button>
+    ` : ''}
+
+    <!-- Distinct Warm Editorial Learning Center Header + Topic Dropdown (Zero 6-Pill Grid Confusion!) -->
+    <div class="card learning-center-header-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:9px;">
+          <div class="learning-book-badge">📖</div>
+          <div>
+            <div style="font-size:15.5px; font-weight:800; letter-spacing:-0.015em;">GlucoFox Learning Center</div>
+            <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">Reference Guide ${idx + 1} of ${RESOURCE_CHAPTERS.length}</div>
+          </div>
         </div>
-        <button type="button" class="btn-ghost" style="padding:6px 11px; font-size:12px;" data-action="nav" data-target="${returnTarget}">
-          &larr; ${returnLabel}
-        </button>
-      </div>
-
-      <div class="wizard-progress-track" style="margin-bottom:10px;">
-        <div class="wizard-progress-fill" style="width:${pct}%;"></div>
-      </div>
-
-      <div class="chapter-pill-grid">
-        ${RESOURCE_CHAPTERS.map(c => `
-          <button type="button" class="chapter-pill-btn ${c.id === chapter.id ? 'active' : ''}" data-action="pick-resource-chapter" data-topic="${c.id}">
-            ${c.shortTitle}
+        ${!fromSetupMode ? `
+          <button type="button" class="btn-ghost" style="padding:6px 11px; font-size:12px;" data-action="nav" data-target="${returnTarget}">
+            &larr; ${returnLabel}
           </button>
-        `).join('')}
+        ` : ''}
       </div>
+
+      <label for="sel-learning-topic" style="display:block; font-size:11px; font-weight:700; color:var(--orange); letter-spacing:0.05em; text-transform:uppercase; margin-bottom:5px;">
+        Choose Guide Topic
+      </label>
+      <select id="sel-learning-topic" class="learning-topic-select" aria-label="Choose Learning Center guide topic">
+        ${RESOURCE_CHAPTERS.map((c, i) => `
+          <option value="${c.id}" ${c.id === chapter.id ? 'selected' : ''}>
+            Guide ${i + 1}: ${c.shortTitle}
+          </option>
+        `).join('')}
+      </select>
     </div>
 
-    <!-- Active Single Chapter Page -->
-    <div class="card resource-article-card">
+    <!-- Active Single Guide Article -->
+    <div class="card resource-article-card learning-article-accent">
       <div class="section-eyebrow ${chapter.eyebrowClass}">${chapter.eyebrow}</div>
       <h2 class="resource-h3" style="font-size:18.5px; margin-bottom:10px;">${chapter.fullTitle}</h2>
       ${renderChapterBodyHtml(chapter.id)}
     </div>
 
-    <!-- Bottom Prev / Next Chapter Navigation -->
+    <!-- Bottom Prev / Next Guide Navigation -->
     <div class="wizard-footer-row">
       ${prevChap ? `
         <button type="button" class="btn-ghost wizard-nav-btn" data-action="pick-resource-chapter" data-topic="${prevChap.id}">
-          &larr; ${prevChap.shortTitle}
+          &larr; Prev Guide
         </button>
       ` : `
         <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="${returnTarget}">
@@ -294,8 +337,8 @@ export function renderResourcesLibraryViewHtml(activeTopic = 'overview', returnT
       `}
 
       ${nextChap ? `
-        <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="pick-resource-chapter" data-topic="${nextChap.id}">
-          Next: ${nextChap.shortTitle} &rarr;
+        <button type="button" class="btn-recalc wizard-nav-btn" style="background:var(--orange-soft); color:var(--orange);" data-action="pick-resource-chapter" data-topic="${nextChap.id}">
+          Next Guide &rarr;
         </button>
       ` : `
         <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="nav" data-target="${returnTarget}">

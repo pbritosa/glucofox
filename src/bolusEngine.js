@@ -3,16 +3,41 @@
  * License: GNU AGPLv3 (see LICENSE & DISCLAIMER.md)
  *
  * Implements:
+ * - Universal Pump & Pen Ratios (ICR, ISF, Target) + optional Omnipod-specific Correct-Above threshold
  * - Pańkowska / Katie Bartel RD Fat-Protein Unit (FPU) Extended Bolus math (optional toggle)
  * - Bell et al. High-Fat Gastric-Delay upfront carbohydrate split
  * - 30-Minute CGM Trend Arrow Glucose Projection with all 4 non-flat arrows individually configurable & optional CGM toggle
- * - Customizable Bolus Reduction Modes (optional toggle + add/edit/remove custom % presets)
+ * - Customizable Sensitivity & Activity Modes supporting both reductions (−%) and increases (+%, e.g. Sick +25%)
  * - 1 to 6 contiguous time-of-day parameter slots validated across 24.0 hours
  * - Configurable dosing step rounding (0.05 U, 0.1 U, 0.5 U)
  * - Mandatory Max Single Bolus Cap & BG unit-mismatch safety guardrails
  */
 
 export const MMOL_CONVERSION = 18;
+
+export const EQUIPMENT_OPTIONS = [
+  {
+    id: 'standard_pump',
+    label: 'Standard Pump',
+    sub: 'Tandem, Medtronic, Ypsomed, Loop',
+    defaultStepU: 0.05,
+    usesSeparateCorrectAbove: false
+  },
+  {
+    id: 'omnipod',
+    label: 'Omnipod',
+    sub: 'Omnipod 5 / Dash (Correct Above)',
+    defaultStepU: 0.05,
+    usesSeparateCorrectAbove: true
+  },
+  {
+    id: 'pen',
+    label: 'Insulin Pen / MDI',
+    sub: 'InPen, Smart Pen, Half-Unit Pen',
+    defaultStepU: 0.5,
+    usesSeparateCorrectAbove: false
+  }
+];
 
 export const TREND_OPTIONS = [
   { id: 'down_fast', arrow: '↓', shortLabel: 'Fast', fullLabel: 'Falling quickly (>2 mg/dL/min · >0.11 mmol/L/min)' },
@@ -82,6 +107,10 @@ export function getUnitConfig(bgUnit = 'mgdl') {
   };
 }
 
+export function usesSeparateCorrectAbove(settings) {
+  return settings?.equipmentType === 'omnipod';
+}
+
 export function formatBgNumber(val, bgUnit = 'mgdl') {
   const num = Number(val);
   if (!Number.isFinite(num)) return '';
@@ -103,11 +132,19 @@ export function convertBgNumber(val, fromUnit, toUnit) {
   return val;
 }
 
-export function createDefaultReductionModes() {
+export function createDefaultSensitivityModes() {
   return [
-    { id: 'walk', label: 'Walk', reductionPct: 25 },
-    { id: 'gym', label: 'Gym', reductionPct: 40 }
+    { id: 'walk', label: 'Walk', adjustmentPct: -25 },
+    { id: 'gym', label: 'Gym', adjustmentPct: -40 },
+    { id: 'sick', label: 'Sick', adjustmentPct: 25 }
   ];
+}
+
+export function formatSignedPct(pct) {
+  const n = Math.round(Number(pct) || 0);
+  if (n > 0) return `+${n}%`;
+  if (n < 0) return `−${Math.abs(n)}%`;
+  return '0%';
 }
 
 /**
@@ -117,10 +154,11 @@ export function createDefaultReductionModes() {
 export function createBlankProfile(bgUnit = 'mgdl') {
   const u = getUnitConfig(bgUnit);
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     consentAccepted: false,
     consentTimestamp: null,
     setupCompleted: false,
+    equipmentType: 'standard_pump', // 'standard_pump' | 'omnipod' | 'pen'
     bgUnit,
     bolusStepU: 0.05,
     maxBolusU: '',
@@ -136,7 +174,7 @@ export function createBlankProfile(bgUnit = 'mgdl') {
         correctAbove: ''
       }
     ],
-    // Section 2: Fat & Protein (FPU) — optional toggle
+    // Fat & Protein (FPU) — optional toggle
     fpuEnabled: true,
     fpuScale: 0.50,
     fatTriggerG: 15,
@@ -144,16 +182,16 @@ export function createBlankProfile(bgUnit = 'mgdl') {
     heavyFatThresholdG: 35,
     upfrontCarbFraction: 0.75,
 
-    // Section 3: CGM Trend Arrows — optional toggle + all 4 directions independent
+    // CGM Trend Arrows — optional toggle + all 4 directions independent
     cgmEnabled: true,
     trendDownFastShift: u.defaultTrendRap,
     trendDownShift: u.defaultTrendMod,
     trendUpShift: u.defaultTrendMod,
     trendUpFastShift: u.defaultTrendRap,
 
-    // Section 4: Custom Bolus Reduction Modes — optional toggle + editable presets
-    reductionModesEnabled: true,
-    reductionModes: createDefaultReductionModes(),
+    // Custom Sensitivity & Activity Modes — optional toggle + signed % presets (-85% to +100%)
+    sensitivityModesEnabled: true,
+    sensitivityModes: createDefaultSensitivityModes(),
 
     reverseCorrection: true,
     updatedAt: null
@@ -161,7 +199,7 @@ export function createBlankProfile(bgUnit = 'mgdl') {
 }
 
 /**
- * Normalizes and migrates v1 or partial profiles cleanly to schemaVersion 2.
+ * Normalizes and migrates v1/v2 or partial profiles cleanly to schemaVersion 3.
  */
 export function normalizeProfile(raw) {
   const bgUnit = raw?.bgUnit === 'mmol' ? 'mmol' : 'mgdl';
@@ -172,41 +210,81 @@ export function normalizeProfile(raw) {
   const legacyMod = Number.isFinite(Number(raw.trendModerateShift)) ? Math.abs(Number(raw.trendModerateShift)) : u.defaultTrendMod;
   const legacyRap = Number.isFinite(Number(raw.trendRapidShift)) ? Math.abs(Number(raw.trendRapidShift)) : u.defaultTrendRap;
 
-  let reductionModes = base.reductionModes;
-  if (Array.isArray(raw.reductionModes)) {
-    reductionModes = raw.reductionModes
-      .slice(0, 8)
-      .map((m, idx) => ({
+  // Detect equipmentType cleanly for v1/v2 profiles
+  let equipmentType = base.equipmentType;
+  if (EQUIPMENT_OPTIONS.some(e => e.id === raw.equipmentType)) {
+    equipmentType = raw.equipmentType;
+  } else if (Array.isArray(raw.slots) && raw.slots.some(s => s.target !== '' && s.correctAbove !== '' && Number(s.correctAbove) > Number(s.target))) {
+    equipmentType = 'omnipod';
+  } else if (Number(raw.bolusStepU) === 0.5) {
+    equipmentType = 'pen';
+  }
+
+  // Migrate sensitivityModes from v2 reductionModes or v1 walkReductionPct/gymReductionPct
+  let sensitivityModes = base.sensitivityModes;
+  if (Array.isArray(raw.sensitivityModes)) {
+    sensitivityModes = raw.sensitivityModes.slice(0, 8).map((m, idx) => {
+      const pct = Number.isFinite(Number(m?.adjustmentPct)) ? Math.round(Number(m.adjustmentPct)) : 0;
+      return {
         id: String(m?.id || `mode_${idx + 1}`),
         label: String(m?.label ?? '').slice(0, 24),
-        reductionPct: Number.isFinite(Number(m?.reductionPct))
-          ? Math.min(85, Math.max(0, Math.round(Math.abs(Number(m.reductionPct)))))
-          : 0
-      }));
+        adjustmentPct: Math.min(100, Math.max(-85, pct))
+      };
+    });
+  } else if (Array.isArray(raw.reductionModes)) {
+    sensitivityModes = raw.reductionModes.slice(0, 8).map((m, idx) => {
+      const red = Number.isFinite(Number(m?.reductionPct)) ? Math.abs(Math.round(Number(m.reductionPct))) : 0;
+      return {
+        id: String(m?.id || `mode_${idx + 1}`),
+        label: String(m?.label ?? '').slice(0, 24),
+        adjustmentPct: -Math.min(85, red)
+      };
+    });
   } else if (raw.walkReductionPct !== undefined || raw.gymReductionPct !== undefined) {
-    reductionModes = [
+    sensitivityModes = [
       {
         id: 'walk',
         label: 'Walk',
-        reductionPct: Math.min(85, Math.max(0, Number(raw.walkReductionPct ?? 25)))
+        adjustmentPct: -Math.min(85, Math.max(0, Math.round(Number(raw.walkReductionPct ?? 25))))
       },
       {
         id: 'gym',
         label: 'Gym',
-        reductionPct: Math.min(85, Math.max(0, Number(raw.gymReductionPct ?? 40)))
+        adjustmentPct: -Math.min(85, Math.max(0, Math.round(Number(raw.gymReductionPct ?? 40))))
+      },
+      {
+        id: 'sick',
+        label: 'Sick',
+        adjustmentPct: 25
       }
     ];
   }
 
+  const sensitivityModesEnabled =
+    raw.sensitivityModesEnabled !== undefined
+      ? raw.sensitivityModesEnabled !== false
+      : raw.reductionModesEnabled !== false;
+
+  const slots =
+    Array.isArray(raw.slots) && raw.slots.length >= 1 && raw.slots.length <= 6
+      ? raw.slots.map(s => ({
+          ...s,
+          correctAbove:
+            equipmentType === 'omnipod'
+              ? s.correctAbove
+              : s.target !== '' && s.target !== undefined
+              ? s.target
+              : s.correctAbove
+        }))
+      : base.slots;
+
   return {
     ...base,
     ...raw,
-    schemaVersion: 2,
+    schemaVersion: 3,
+    equipmentType,
     bgUnit,
-    slots:
-      Array.isArray(raw.slots) && raw.slots.length >= 1 && raw.slots.length <= 6
-        ? raw.slots
-        : base.slots,
+    slots,
     fpuEnabled: raw.fpuEnabled !== false,
     cgmEnabled: raw.cgmEnabled !== false,
     trendDownFastShift: Number.isFinite(Number(raw.trendDownFastShift))
@@ -221,8 +299,8 @@ export function normalizeProfile(raw) {
     trendUpFastShift: Number.isFinite(Number(raw.trendUpFastShift))
       ? Math.abs(Number(raw.trendUpFastShift))
       : legacyRap,
-    reductionModesEnabled: raw.reductionModesEnabled !== false,
-    reductionModes
+    sensitivityModesEnabled,
+    sensitivityModes
   };
 }
 
@@ -283,7 +361,7 @@ export function validateSchedule24h(slots) {
       return {
         valid: false,
         totalHours: dh,
-        message: `Single slot covers ${dh}h / 24h. Match Start and End time for a 24h all-day slot, or tap "+ Add Slot" to split the day.`
+        message: `Single slot covers ${dh}h / 24h. Match Start and End time for a 24h all-day slot, or tap "+ Time slot" to split the day.`
       };
     }
     return {
@@ -361,29 +439,32 @@ export function validateSchedule24h(slots) {
  * Validates that a user profile has explicitly entered valid clinical parameters
  * and a Max Single Bolus safety cap before unlocking the calculator.
  */
-export function validateClinicalProfile(settings) {
-  if (!settings || !settings.consentAccepted) {
+export function validateClinicalProfile(rawSettings) {
+  if (!rawSettings || !rawSettings.consentAccepted) {
     return { valid: false, reason: 'Informed-use agreement must be accepted first.' };
   }
 
-  const u = getUnitConfig(settings.bgUnit);
-  const maxB = Number(settings.maxBolusU);
-  if (settings.maxBolusU === '' || !Number.isFinite(maxB) || maxB < 0.5 || maxB > 60) {
+  const u = getUnitConfig(rawSettings.bgUnit);
+  const maxB = Number(rawSettings.maxBolusU);
+  if (rawSettings.maxBolusU === '' || !Number.isFinite(maxB) || maxB < 0.5 || maxB > 60) {
     return { valid: false, reason: 'Enter a valid Max Single Bolus Safety Cap (0.5 – 60 U).' };
   }
 
-  const sched = validateSchedule24h(settings.slots);
+  const sched = validateSchedule24h(rawSettings.slots);
   if (!sched.valid) {
     return { valid: false, reason: sched.message };
   }
 
-  for (let i = 0; i < settings.slots.length; i++) {
-    const s = settings.slots[i];
+  const separateCorrAbove = usesSeparateCorrectAbove(rawSettings);
+
+  for (let i = 0; i < rawSettings.slots.length; i++) {
+    const s = rawSettings.slots[i];
     const icr = Number(s.icr);
     const isf = Number(s.isf);
     const target = Number(s.target);
-    const corrAbove = Number(s.correctAbove);
-    const prefix = settings.slots.length > 1 ? `Slot ${i + 1}: ` : '';
+    const effectiveCaRaw = separateCorrAbove ? s.correctAbove : s.target;
+    const corrAbove = Number(effectiveCaRaw);
+    const prefix = rawSettings.slots.length > 1 ? `Slot ${i + 1}: ` : '';
 
     if (s.icr === '' || !Number.isFinite(icr) || icr < 1 || icr > 250) {
       return { valid: false, reason: `${prefix}Enter a valid Carb Ratio / ICR (1 – 250 g/U).` };
@@ -394,21 +475,31 @@ export function validateClinicalProfile(settings) {
     if (s.target === '' || !Number.isFinite(target) || target < u.targetMin || target > u.targetMax) {
       return { valid: false, reason: `${prefix}Enter a valid Target Glucose (${u.targetMin} – ${u.targetMax} ${u.label}).` };
     }
-    if (s.correctAbove === '' || !Number.isFinite(corrAbove) || corrAbove < target || corrAbove > u.corrAboveMax) {
+    if (separateCorrAbove && (effectiveCaRaw === '' || !Number.isFinite(corrAbove) || corrAbove < target || corrAbove > u.corrAboveMax)) {
       return { valid: false, reason: `${prefix}Correct Above must be >= Target (${target} – ${u.corrAboveMax} ${u.label}).` };
     }
   }
 
-  if (settings.reductionModesEnabled !== false && Array.isArray(settings.reductionModes)) {
-    for (let i = 0; i < settings.reductionModes.length; i++) {
-      const m = settings.reductionModes[i];
+  const modes = Array.isArray(rawSettings.sensitivityModes)
+    ? rawSettings.sensitivityModes
+    : Array.isArray(rawSettings.reductionModes)
+    ? rawSettings.reductionModes
+    : [];
+  const modesOn =
+    rawSettings.sensitivityModesEnabled !== undefined
+      ? rawSettings.sensitivityModesEnabled !== false
+      : rawSettings.reductionModesEnabled !== false;
+
+  if (modesOn) {
+    for (let i = 0; i < modes.length; i++) {
+      const m = modes[i];
       const lbl = String(m?.label ?? '').trim();
-      const pct = Number(m?.reductionPct);
+      const pct = m?.adjustmentPct !== undefined ? Number(m.adjustmentPct) : -Math.abs(Number(m?.reductionPct));
       if (!lbl) {
-        return { valid: false, reason: `Reduction Mode ${i + 1}: Enter a mode name (or remove the blank mode).` };
+        return { valid: false, reason: `Sensitivity Mode ${i + 1}: Enter a mode name (or remove the blank mode).` };
       }
-      if (!Number.isFinite(pct) || pct < 0 || pct > 85) {
-        return { valid: false, reason: `Reduction Mode "${lbl}": Enter a reduction between 0% and 85%.` };
+      if (!Number.isFinite(pct) || pct < -85 || pct > 100) {
+        return { valid: false, reason: `Sensitivity Mode "${lbl}": Enter an adjustment between −85% and +100%.` };
       }
     }
   }
@@ -458,14 +549,15 @@ function computeCorrectionAtBg(evalBg, slot, iob, reverseCorrection) {
   const target = Number(slot.target);
   const corrAbove = Number(slot.correctAbove);
   const isf = Number(slot.isf);
-  if (evalBg <= 0 || !isf) return -iob;
+  const negIob = iob > 0 ? -iob : 0;
+  if (evalBg <= 0 || !isf) return negIob;
   if (evalBg > corrAbove) {
-    return Math.max(0, (evalBg - target) / isf - iob);
+    return Math.max(0, (evalBg - target) / isf - iob) || 0;
   }
   if (evalBg < target && reverseCorrection) {
-    return (evalBg - target) / isf - iob;
+    return (evalBg - target) / isf - iob || 0;
   }
-  return -iob;
+  return negIob;
 }
 
 export function detectBgUnitMismatchWarning(bg, bgUnit = 'mgdl') {
@@ -485,10 +577,11 @@ export function calculateBolus(inputs, rawSettings) {
   const u = getUnitConfig(bgUnit);
   const stepU = [0.05, 0.1, 0.5].includes(Number(settings.bolusStepU)) ? Number(settings.bolusStepU) : 0.05;
   const maxBolusU = Math.max(0, Number(settings.maxBolusU) || 0);
+  const separateCorrAbove = usesSeparateCorrectAbove(settings);
 
   const fpuEnabled = settings.fpuEnabled !== false;
   const cgmEnabled = settings.cgmEnabled !== false;
-  const reductionModesEnabled = settings.reductionModesEnabled !== false;
+  const sensitivityModesEnabled = settings.sensitivityModesEnabled !== false;
 
   const bg = Math.max(0, Number(inputs.bg) || 0);
   const iob = Math.max(0, Number(inputs.iob) || 0);
@@ -501,25 +594,28 @@ export function calculateBolus(inputs, rawSettings) {
 
   const slots = settings.slots;
   const rawSlot = slots.find(s => s.id === inputs.slotId) || slots[0];
+  const slotTarget = Math.max(0, Number(rawSlot.target) || (bgUnit === 'mmol' ? 6.0 : 110));
   const slot = {
     ...rawSlot,
     icr: Math.max(0.5, Number(rawSlot.icr) || 10),
     isf: Math.max(0.1, Number(rawSlot.isf) || (bgUnit === 'mmol' ? 3 : 50)),
-    target: Math.max(0, Number(rawSlot.target) || (bgUnit === 'mmol' ? 6.0 : 110)),
-    correctAbove: Math.max(0, Number(rawSlot.correctAbove) || (bgUnit === 'mmol' ? 6.7 : 120))
+    target: slotTarget,
+    correctAbove: separateCorrAbove
+      ? Math.max(slotTarget, Number(rawSlot.correctAbove) || (bgUnit === 'mmol' ? 6.7 : 120))
+      : slotTarget
   };
 
-  // Flexible Reduction Modes
+  // Flexible Sensitivity & Activity Modes (supports negative reductions AND positive increases like Sick +25%)
   const activeModeObj =
-    reductionModesEnabled && inputs.activity && inputs.activity !== 'none'
-      ? settings.reductionModes.find(m => m.id === inputs.activity) || null
+    sensitivityModesEnabled && inputs.activity && inputs.activity !== 'none'
+      ? settings.sensitivityModes.find(m => m.id === inputs.activity) || null
       : null;
-  const activeReductionPct = activeModeObj
-    ? Math.min(85, Math.max(0, Number(activeModeObj.reductionPct) || 0))
+  const activeAdjustmentPct = activeModeObj
+    ? Math.min(100, Math.max(-85, Math.round(Number(activeModeObj.adjustmentPct) || 0)))
     : 0;
   const activeModeLabel = activeModeObj ? activeModeObj.label : 'Rest';
   const activityId = activeModeObj ? activeModeObj.id : 'none';
-  const actMult = (100 - activeReductionPct) / 100;
+  const actMult = (100 + activeAdjustmentPct) / 100;
 
   // Pańkowska / Katie Bartel FPU math
   const fatKcal = fat * 9;
@@ -564,7 +660,6 @@ export function calculateBolus(inputs, rawSettings) {
     : (iob > 0 ? -iob : 0);
   const trendAdjustmentU = corrU - baseCorrU;
 
-  // Apply custom reduction mode cleanly to positive net correction too? Wait: note how effectiveCarbs already scaled meal carbs by actMult!
   const unroundedTotalU = Math.max(0, rawMealU + corrU);
   const uncappedBolusU = floorToStep(unroundedTotalU, stepU);
   const isCappedByMaxBolus = maxBolusU > 0 && uncappedBolusU > maxBolusU;
@@ -654,11 +749,13 @@ export function calculateBolus(inputs, rawSettings) {
   return {
     bgUnit,
     unitConfig: u,
+    equipmentType: settings.equipmentType,
+    usesSeparateCorrectAbove: separateCorrAbove,
     stepU,
     maxBolusU,
     fpuEnabled,
     cgmEnabled,
-    reductionModesEnabled,
+    sensitivityModesEnabled,
     bg,
     projectedBg,
     trend,
@@ -673,7 +770,7 @@ export function calculateBolus(inputs, rawSettings) {
     protein,
     activity: activityId,
     activeModeLabel,
-    activeReductionPct,
+    activeAdjustmentPct,
     slot,
     actMult,
     fatKcal: Math.round(fatKcal),
