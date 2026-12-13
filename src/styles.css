@@ -1817,21 +1817,78 @@ html, body {
 }
 
 .calc-formula-line {
-  font-size: 11.5px;
+  font-size: calc(12px * var(--font-scale, 1));
   color: var(--text-secondary);
   background: var(--bg-well);
-  padding: 6px 9px;
-  border-radius: 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  line-height: 1.4;
-  margin-bottom: 6px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-family: inherit;
+  line-height: 1.48;
+  margin-bottom: 8px;
 }
 
 .calc-math-line {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--font-scale, 1));
   color: var(--text-primary);
-  line-height: 1.45;
+  line-height: 1.52;
   font-variant-numeric: tabular-nums;
+}
+
+.worked-example-card {
+  background: var(--bg-well);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 15px;
+  padding: 13px 13px;
+  margin-top: 14px;
+}
+
+.worked-scenario-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.worked-scenario-tile {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  padding: 9px 10px;
+  font-size: calc(11.5px * var(--font-scale, 1));
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.worked-scenario-tile b {
+  color: var(--text-primary);
+}
+
+.worked-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.worked-step-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 10px 11px;
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.worked-step-item b {
+  color: var(--text-primary);
+}
+
+.worked-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
 }
 
 .calc-param-grid {

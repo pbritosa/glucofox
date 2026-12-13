@@ -11,14 +11,14 @@ import { t, getGlossaryItems, dirArrows } from './i18n.js';
 
 export const RESOURCE_CHAPTERS = [
   {
-    id: 'fpu',
-    eyebrow: 'GUIDE 1 OF 6 · FAT & PROTEIN',
-    eyebrowClass: 'eyebrow-orange'
+    id: 'overview',
+    eyebrow: 'GUIDE 1 OF 6 · STEP-BY-STEP & EXAMPLE',
+    eyebrowClass: 'eyebrow-blue'
   },
   {
-    id: 'overview',
-    eyebrow: 'GUIDE 2 OF 6 · CORE FOUNDATION',
-    eyebrowClass: 'eyebrow-blue'
+    id: 'fpu',
+    eyebrow: 'GUIDE 2 OF 6 · FAT & PROTEIN',
+    eyebrowClass: 'eyebrow-orange'
   },
   {
     id: 'cgm',
@@ -332,15 +332,112 @@ function renderChapterBodyHtml(chapterId) {
     case 'overview':
       return `
         <p class="resource-p">
-          Across almost all insulin pumps and smart pens, three core ratio numbers are universal—while one fourth threshold is specific to Omnipod:
+          GlucoFox turns all of your meal, glucose, and lifestyle factors into one transparent dose—using <b>plain everyday arithmetic</b> with no hidden black-box steps. First, here are the personal settings from your care team:
         </p>
-        <ul class="resource-list">
-          <li><b>Insulin-to-Carb Ratio (ICR, g/U) — Universal:</b> How many grams of total carbohydrate are covered by <code>1.0 U</code> of rapid-acting insulin. Smaller numbers mean stronger insulin doses.</li>
-          <li><b>Correction Factor / Sensitivity (ISF) — Universal:</b> How much <code>1.0 U</code> of insulin lowers your blood glucose (in <code>mg/dL</code> or <code>mmol/L</code>).</li>
-          <li><b>Target Glucose — Universal:</b> The goal blood sugar your correction aims for. On <b>Tandem, Medtronic, Ypsomed, InPen, DIY Loop, and MDI pens</b>, positive corrections begin immediately above Target.</li>
-          <li><b>Correct Above — Omnipod Only:</b> Omnipod 5 and Omnipod Dash let you set a slightly higher buffer (e.g. Target <code>110</code>, Correct Above <code>120</code>) before positive corrections kick in. Selecting your delivery device in Step 2 shows or hides this box automatically so you only enter parameters your equipment actually uses.</li>
-          <li><b>Reverse Correction, IOB &amp; Max Bolus Cap:</b> Below Target, Reverse Correction gently trims meal insulin to protect against post-meal lows; leftover Correction IOB prevents stacking; and your mandatory <b>Max Single Bolus Cap</b> guards against typos.</li>
+        <ul class="resource-list" style="margin-bottom:14px;">
+          <li><b>Carb Ratio (grams per 1 U):</b> How many grams of total carbohydrate are covered by <b>1 unit</b> of insulin (for example, <code>10 g/U</code> means 1 unit covers 10 grams of carbs).</li>
+          <li><b>Sensitivity / Correction Factor:</b> How much <b>1 unit</b> of insulin lowers your blood sugar (for example, <code>50 mg/dL</code> or <code>2.8 mmol/L</code>).</li>
+          <li><b>Target Blood Sugar:</b> The goal number your blood sugar correction aims for. <i>(If you use an <b>Omnipod</b>, you can also enter its separate <b>Correct Above</b> buffer; all other pumps and pens simply start correcting above Target.)</i></li>
+          <li><b>Dosing Step &amp; Safety Limit:</b> Every recommendation rounds <i>down</i> to your pump or pen step size (<code>0.05 U</code>, <code>0.1 U</code>, or <code>0.5 U</code>) and never exceeds your personal <b>Maximum Bolus safety limit</b>.</li>
         </ul>
+
+        <h3 class="resource-h3" style="font-size:15.5px; margin-top:12px;">The 5 Simple Steps Behind Every Dose</h3>
+        <ul class="resource-list" style="margin-bottom:14px;">
+          <li><b>Step 1 — Slow Fat &amp; Protein Carbs (FPUs):</b> Fat has 9 calories per gram and protein has 4 calories per gram. Every <b>100 fat-protein calories = 1 FPU</b>. When a rich meal passes your fat or protein threshold, each FPU adds slow-digesting carb equivalents (starting gently at <b>5g per FPU</b> on the 50% adult scale).</li>
+          <li><b>Step 2 — Food Insulin (with Activity or Sick Mode):</b> Your regular meal carbs and any slow FPU carbs are added together, adjusted up or down if you picked an activity or sick-day mode (like <b>Walk −25%</b> or <b>Sick +25%</b>), and divided by your <b>Carb Ratio</b>.</li>
+          <li><b>Step 3 — Blood Sugar, CGM Arrow &amp; Active Insulin:</b> If you use a CGM, GlucoFox looks 30 minutes ahead using your trend arrow, compares that number to your <b>Target</b> using your <b>Sensitivity Factor</b>, and subtracts any leftover correction <b>Insulin on Board (IOB)</b>. Below Target, Reverse Correction gently trims meal insulin to help prevent lows.</li>
+          <li><b>Step 4 — Total Dose &amp; Safety Check:</b> Food insulin and blood sugar adjustment are combined, rounded <i>down</i> to your device step size (never rounded up), and checked against your Maximum Bolus safety limit.</li>
+          <li><b>Step 5 — Immediate vs. Extended Timing:</b> Any high blood sugar correction and your regular carbs are taken <b>Right Now (Blue)</b>, while slow fat-protein insulin is delivered <b>Extended over 3–8 hours (Orange)</b>. <i>(On extra-high-fat meals with 35g+ fat, 25% of regular carbs also shift into Extended to match slower stomach digestion.)</i></li>
+        </ul>
+
+        <div class="worked-example-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span class="card-title" style="font-size:calc(14.5px * var(--font-scale, 1));">🍕 Complete Example (All Options Combined)</span>
+            <span class="badge badge-blue">6.75 U Total</span>
+          </div>
+          <p style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); margin:6px 0 0; line-height:1.45;">
+            Imagine sitting down to <b>pizza &amp; chicken salad</b> right after a brisk <b>evening walk</b>, with slightly elevated blood sugar and a rising CGM arrow:
+          </p>
+
+          <div class="worked-scenario-grid">
+            <div class="worked-scenario-tile">
+              <div style="font-weight:800; color:var(--blue); margin-bottom:3px;">Saved Settings</div>
+              Carb Ratio: <b>1 U per 10g</b><br/>
+              Sensitivity: <b>50 mg/dL per 1 U</b><br/>
+              Target: <b>110 mg/dL</b><br/>
+              FPU Scale: <b>50% (5g / FPU)</b><br/>
+              Pump Step / Cap: <b>0.05 U / 15 U</b>
+            </div>
+            <div class="worked-scenario-tile">
+              <div style="font-weight:800; color:var(--orange); margin-bottom:3px;">Meal &amp; Glucose Entered</div>
+              Meal: <b>65g carbs · 20g fat · 30g protein</b><br/>
+              Blood Sugar: <b>145 mg/dL</b><br/>
+              CGM Arrow: <b>↗ Rising (+15)</b><br/>
+              Active Corr IOB: <b>0.25 U</b><br/>
+              Mode: <b>Walk (−25%)</b>
+            </div>
+          </div>
+
+          <div class="worked-step-list">
+            <div class="worked-step-item">
+              <div class="worked-step-top">
+                <b>1. Slow Fat &amp; Protein Carbs (FPUs)</b>
+                <span class="badge badge-orange" style="font-size:11px;">+15 g slow carbs</span>
+              </div>
+              (20g fat &times; 9 = 180 cal) + (30g protein &times; 4 = 120 cal) = <b>300 fat-protein calories</b> &rarr; <b>3.0 FPUs</b>.<br/>
+              Because 20g fat meets the 15g extended threshold, 3.0 FPUs &times; 5g (at 50% scale) adds <b>+15g of slow carbs</b>.
+            </div>
+
+            <div class="worked-step-item">
+              <div class="worked-step-top">
+                <b>2. Food Insulin (with Walk −25% Mode)</b>
+                <span class="badge badge-blue" style="font-size:11px;">6.00 U food</span>
+              </div>
+              65g meal carbs + 15g slow carbs = <b>80g combined</b>.<br/>
+              Applying <b>Walk (−25%)</b> lowers 80g by a quarter to <b>60g effective carbs</b>.<br/>
+              60g &divide; 10g per unit Carb Ratio = <b>6.00 U for food</b>.<br/>
+              <span style="font-size:11px; opacity:0.88;"><i>(If you were home sick using <b>Sick +25%</b> instead, 80g + 25% would become 100g &divide; 10 = 10.00 U.)</i></span>
+            </div>
+
+            <div class="worked-step-item">
+              <div class="worked-step-top">
+                <b>3. Blood Sugar, Rising Arrow &amp; Active IOB</b>
+                <span class="badge badge-blue" style="font-size:11px;">+0.75 U correction</span>
+              </div>
+              145 mg/dL now + 15 mg/dL (↗ rising arrow) = <b>160 mg/dL expected in 30 min</b>.<br/>
+              That is <b>50 mg/dL above</b> your 110 target: 50 &divide; 50 Sensitivity = <b>+1.00 U</b>.<br/>
+              Subtracting <b>0.25 U</b> of leftover active insulin leaves <b>+0.75 U net correction</b>.
+            </div>
+
+            <div class="worked-step-item">
+              <div class="worked-step-top">
+                <b>4. Total Dose &amp; Safety Limit</b>
+                <span class="badge badge-green" style="font-size:11px;">6.75 U total</span>
+              </div>
+              6.00 U (food) + 0.75 U (blood sugar) = <b>6.75 U</b>.<br/>
+              Matches your 0.05 U pump step without rounding up, and sits safely below your <b>15 U safety limit</b>.
+            </div>
+
+            <div class="worked-step-item">
+              <div class="worked-step-top">
+                <b>5. Immediate vs. Extended Split</b>
+                <span class="badge badge-orange" style="font-size:11px;">85% Now / 15% Ext</span>
+              </div>
+              <span style="color:var(--blue); font-weight:700;">● Take Right Now (85%): 5.70 U</span> — covers your regular carbs (after the −25% walk reduction) plus 100% of the +0.75 U blood sugar correction (pre-bolus 15–20 min before eating).<br/>
+              <span style="color:var(--orange); font-weight:700;">● Deliver Extended (15%): 1.05 U over 5.0 hours</span> — gently covers the 3.0 FPUs of slow fat &amp; protein digestion.<br/>
+              <span style="font-size:11px; opacity:0.88;"><i>(Note: If the pizza had <b>35g+ of fat</b>, GlucoFox would also move 25% of your regular meal carbs into the Extended portion and recommend dosing right at your first bite.)</i></span>
+            </div>
+          </div>
+
+          <button type="button" class="video-promo-btn" style="margin-top:11px;" data-action="pick-resource-chapter" data-topic="fpu">
+            <span style="font-size:18px;">🎬</span>
+            <span style="text-align:start; flex:1;">
+              <b style="display:block; font-size:12.5px;">Next: Watch the 1-Minute FPU Video</b>
+              <span style="font-size:11px; opacity:0.88; font-weight:500;">See visually why rich meals rise 3–6 hours later</span>
+            </span>
+            <span>&rarr;</span>
+          </button>
+        </div>
       `;
 
     case 'fpu':
@@ -356,11 +453,11 @@ function renderChapterBodyHtml(chapterId) {
         </ul>
 
         <div class="resource-formula-callout">
-          <b>How GlucoFox Calculates FPUs:</b><br/>
-          1. <code>FP Calories = (9 &times; Fat_g) + (4 &times; Protein_g)</code><br/>
-          2. <code>1.0 FPU = 100 kcal from Fat &amp; Protein</code><br/>
-          3. Full Warsaw (100%): <code>1 FPU = 10g</code> slow carb-equivalents.<br/>
-          4. <b>Adult Starting Scale (50%):</b> Dietitian <b>Katie Bartel, RD CDE</b> recommends starting conservatively at <b>50% FPU Scale</b> (<code>1 FPU = 5g</code> slow carbs) to avoid late lows, adjusting only if 4–6h glucose still rises &gt;30 mg/dL (1.7 mmol/L).
+          <b>How GlucoFox Calculates FPUs (in Plain Numbers):</b><br/>
+          1. Multiply <b>Fat grams &times; 9</b> and <b>Protein grams &times; 4</b> to get fat-protein calories.<br/>
+          2. Divide by <b>100</b> &rarr; every <b>100 calories = 1.0 FPU</b>.<br/>
+          3. Full Warsaw scale (100%) treats <code>1 FPU = 10g</code> of slow carbs.<br/>
+          4. <b>Adult Starting Scale (50%):</b> Dietitian <b>Katie Bartel, RD CDE</b> recommends starting gently at <b>50% scale</b> (<b>1 FPU = 5g</b> of slow carbs) to avoid late lows, adjusting only if 4–6h glucose still rises &gt;30 mg/dL (1.7 mmol/L).
         </div>
 
         <ul class="resource-list">

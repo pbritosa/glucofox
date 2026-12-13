@@ -1364,178 +1364,236 @@ function renderCalcDetailsModalHtml() {
   const res = calculateBolus(state.inputs, s);
   const u = res.unitConfig;
   const fpuScalePct = Math.round(s.fpuScale * 100);
-  const actPct = Math.round(res.actMult * 100);
-  const actLabel =
-    res.activeAdjustmentPct !== 0
-      ? `${res.activeModeLabel} (${formatSignedPct(res.activeAdjustmentPct)} → ${actPct}%)`
-      : `${t(state.lang, 'restLabel')} (100%)`;
+  const gramsPerFpu = Math.round(10 * s.fpuScale * 10) / 10;
+  const hasModeChange = res.activeAdjustmentPct !== 0;
+  const modePlainSummary = hasModeChange
+    ? `${res.activeModeLabel} (${formatSignedPct(res.activeAdjustmentPct)})`
+    : `${t(state.lang, 'restLabel')} (no change)`;
 
   const exactFatKcal = Math.round(res.fat * 9 * 10) / 10;
   const exactProtKcal = Math.round(res.protein * 4 * 10) / 10;
   const exactFpKcal = Math.round((exactFatKcal + exactProtKcal) * 10) / 10;
+  const combinedCarbsBeforeMode = Math.round((res.carbs + res.scaledFpuCarbs) * 10) / 10;
 
-  let gateReason = !res.fpuEnabled
-    ? 'FPU Module Turned Off in Settings'
-    : `Not triggered (needs FPU &ge; 0.5 and Fat &ge; ${s.fatTriggerG}g, Prot &ge; ${s.proteinTriggerG}g, or low-carb FPU &ge; 1.5)`;
-  if (res.shouldExtend) {
-    const reasons = [];
-    if (res.fat >= s.fatTriggerG) reasons.push(`Fat ${res.fat}g &ge; ${s.fatTriggerG}g`);
-    if (res.protein >= s.proteinTriggerG) reasons.push(`Prot ${res.protein}g &ge; ${s.proteinTriggerG}g`);
-    if (res.carbs < 10 && res.fpus >= 1.5) reasons.push(`Carbs &lt; 10g &amp; FPU &ge; 1.5`);
-    gateReason = `Triggered (${reasons.join(', ')})`;
+  // Step 1: Plain-English Fat & Protein Explanation
+  let step1MathHtml = '';
+  if (!res.fpuEnabled) {
+    step1MathHtml = `Fat &amp; protein extended dosing is turned off in Settings &rarr; <b>0 g slow carbs added</b>.`;
+  } else if (res.fat === 0 && res.protein === 0) {
+    step1MathHtml = `No fat or protein entered for this meal &rarr; <b>0 g slow carbs added</b>.`;
+  } else if (res.shouldExtend) {
+    const plainReasons = [];
+    if (res.fat >= s.fatTriggerG) plainReasons.push(`${res.fat}g fat meets your ${s.fatTriggerG}g threshold`);
+    if (res.protein >= s.proteinTriggerG) plainReasons.push(`${res.protein}g protein meets your ${s.proteinTriggerG}g threshold`);
+    if (res.carbs < 10 && res.fpus >= 1.5) plainReasons.push(`low-carb protein meal with ${res.fpus.toFixed(2)} FPUs`);
+    step1MathHtml = `
+      (${res.fat}g fat &times; 9) + (${res.protein}g protein &times; 4) = ${exactFatKcal} + ${exactProtKcal} = <b>${exactFpKcal} calories</b> &rarr; <b>${res.fpus.toFixed(2)} FPUs</b><br/>
+      Extended split activated (${plainReasons.join(' &amp; ')}):<br/>
+      ${res.fpus.toFixed(2)} FPUs &times; ${gramsPerFpu}g per FPU = <b>+${res.scaledFpuCarbs} g slow carbs</b>
+    `;
+  } else {
+    step1MathHtml = `
+      (${res.fat}g fat &times; 9) + (${res.protein}g protein &times; 4) = <b>${exactFpKcal} calories (${res.fpus.toFixed(2)} FPUs)</b><br/>
+      Below your extended-split threshold (starts at ${s.fatTriggerG}g fat or ${s.proteinTriggerG}g protein) &rarr; <b>0 g added</b> (regular meal dose).
+    `;
   }
 
-  let corrFormulaText = 'If ProjBG > Threshold: max(0, (ProjBG - Target) / ISF - IOB); if < Target: (ProjBG - Target) / ISF - IOB';
+  // Step 2: Plain-English Food Insulin Explanation
+  let step2MathHtml = '';
+  if (res.carbs === 0 && res.scaledFpuCarbs === 0) {
+    step2MathHtml = `No meal carbs or slow FPU carbs entered &rarr; <b>0.00 U for food</b>.`;
+  } else if (hasModeChange) {
+    const carbSumText = res.scaledFpuCarbs > 0
+      ? `${res.carbs}g meal carbs + ${res.scaledFpuCarbs}g slow carbs = ${combinedCarbsBeforeMode}g`
+      : `${res.carbs}g meal carbs`;
+    step2MathHtml = `
+      ${carbSumText} &rarr; adjusted by <b>${escapeHtml(res.activeModeLabel)} (${formatSignedPct(res.activeAdjustmentPct)})</b> = <b>${res.effectiveCarbs} g effective carbs</b><br/>
+      ${res.effectiveCarbs}g &divide; ${res.slot.icr}g per unit = <b>${res.rawMealExactU.toFixed(2)} U for food</b>
+    `;
+  } else {
+    const carbSumText = res.scaledFpuCarbs > 0
+      ? `${res.carbs}g meal carbs + ${res.scaledFpuCarbs}g slow carbs = <b>${res.effectiveCarbs} g total carbs</b><br/>`
+      : '';
+    step2MathHtml = `
+      ${carbSumText}${res.effectiveCarbs}g &divide; ${res.slot.icr}g per unit = <b>${res.rawMealExactU.toFixed(2)} U for food</b>
+    `;
+  }
+
+  // Step 3: Plain-English Blood Sugar, CGM Arrow & Active IOB Explanation
+  const step3RuleText = res.cgmEnabled
+    ? 'Look 30 minutes ahead using your CGM trend arrow, compare against your Target using your Sensitivity Factor, and subtract any leftover correction insulin (IOB).'
+    : 'Compare your current blood sugar against your Target using your Sensitivity Factor, then subtract any leftover correction insulin (IOB).';
+
   let corrMathHtml = '';
   if (!res.hasBgOrTrend) {
     corrMathHtml = res.iob > 0
-      ? `No BG or trend shift entered; active Corr IOB = <b>-${res.iob.toFixed(2)} U</b>`
-      : `No Blood Glucose or CGM trend shift entered &rarr; <b>0.00 U</b>`;
+      ? `No blood sugar entered; subtracting your <b>${res.iob} U</b> of active correction insulin = <b>−${res.iob.toFixed(2)} U</b>.`
+      : `No blood sugar or CGM arrow shift entered &rarr; <b>0.00 U</b>.`;
   } else {
-    const baseSource = res.bg > 0
-      ? `BG ${formatBgNumber(res.bg, res.bgUnit)} ${u.label}`
-      : `Target baseline ${formatBgNumber(res.slot.target, res.bgUnit)} ${u.label}`;
-    const deltaSign = res.trendDelta >= 0
-      ? `+ ${formatBgNumber(res.trendDelta, res.bgUnit)}`
-      : `- ${formatBgNumber(Math.abs(res.trendDelta), res.bgUnit)}`;
     const projFmt = formatBgNumber(res.projectedBg, res.bgUnit);
     const targFmt = formatBgNumber(res.slot.target, res.bgUnit);
     const caFmt = formatBgNumber(res.slot.correctAbove, res.bgUnit);
-    const projLine = res.cgmEnabled
-      ? `Projected BG = ${baseSource} ${deltaSign} ${u.label} (${res.trendArrow}) = <b>${projFmt} ${u.label}</b>`
-      : `Current BG (CGM Off) = <b>${projFmt} ${u.label}</b>`;
+    const startBgText = res.bg > 0
+      ? `${formatBgNumber(res.bg, res.bgUnit)} ${u.label} now`
+      : `${targFmt} ${u.label} target baseline`;
+
+    let expectedBgLine = '';
+    if (res.cgmEnabled && res.trendDelta !== 0) {
+      const signSym = res.trendDelta > 0 ? '+' : '−';
+      const shiftAmt = formatBgNumber(Math.abs(res.trendDelta), res.bgUnit);
+      expectedBgLine = `${startBgText} ${signSym} ${shiftAmt} ${u.label} (${res.trendArrow} arrow) = <b>${projFmt} ${u.label} expected in 30 min</b>`;
+    } else {
+      expectedBgLine = `Blood sugar = <b>${projFmt} ${u.label}</b>${res.cgmEnabled ? ' (steady arrow)' : ''}`;
+    }
 
     if (res.projectedBg > res.slot.correctAbove) {
+      const pointsAbove = formatBgNumber(res.projectedBg - res.slot.target, res.bgUnit);
       const rawDiffU = (res.projectedBg - res.slot.target) / res.slot.isf;
-      corrFormulaText = res.usesSeparateCorrectAbove
-        ? `ProjBG (${projFmt}) > Correct Above (${caFmt}): max(0, (ProjBG - Target) / ISF - IOB)`
-        : `ProjBG (${projFmt}) > Target (${targFmt}): max(0, (ProjBG - Target) / ISF - IOB)`;
-      corrMathHtml = `${projLine}<br/>max(0, (${projFmt} - ${targFmt}) &divide; ${res.slot.isf} - ${res.iob}) = max(0, ${rawDiffU.toFixed(2)} - ${res.iob}) = <b>+${res.corrExactU.toFixed(2)} U</b>`;
+      if (res.iob > 0) {
+        const iobLine = rawDiffU > res.iob
+          ? `+${rawDiffU.toFixed(2)} U &minus; ${res.iob} U active insulin (IOB) = <b>+${res.corrExactU.toFixed(2)} U correction</b>`
+          : `Your <b>${res.iob} U</b> of active insulin already covers the +${rawDiffU.toFixed(2)} U correction &rarr; <b>0.00 U added</b>`;
+        corrMathHtml = `${expectedBgLine}<br/>${pointsAbove} ${u.label} above your ${targFmt} target &divide; ${res.slot.isf} sensitivity = +${rawDiffU.toFixed(2)} U<br/>${iobLine}`;
+      } else {
+        corrMathHtml = `${expectedBgLine}<br/>${pointsAbove} ${u.label} above your ${targFmt} target &divide; ${res.slot.isf} sensitivity = <b>+${res.corrExactU.toFixed(2)} U correction</b>`;
+      }
     } else if (res.projectedBg < res.slot.target && s.reverseCorrection) {
+      const pointsBelow = formatBgNumber(res.slot.target - res.projectedBg, res.bgUnit);
       const rawDiffU = (res.projectedBg - res.slot.target) / res.slot.isf;
-      corrFormulaText = `ProjBG (${projFmt}) < Target (${targFmt}) [Reverse Correction]: (ProjBG - Target) / ISF - IOB`;
-      corrMathHtml = `${projLine}<br/>(${projFmt} - ${targFmt}) &divide; ${res.slot.isf} - ${res.iob} = ${rawDiffU.toFixed(2)} - ${res.iob} = <b>${res.corrExactU.toFixed(2)} U</b>`;
+      const iobTail = res.iob > 0
+        ? `<br/>${rawDiffU.toFixed(2)} U &minus; ${res.iob} U active insulin (IOB) = <b>${res.corrExactU.toFixed(2)} U total reduction</b>`
+        : '';
+      corrMathHtml = `${expectedBgLine}<br/>${pointsBelow} ${u.label} below your ${targFmt} target &divide; ${res.slot.isf} sensitivity = <b>${rawDiffU.toFixed(2)} U</b> gentle meal reduction${iobTail}`;
     } else {
-      corrFormulaText = res.usesSeparateCorrectAbove
-        ? `In range (${targFmt}–${caFmt} ${u.label}): 0 - Corr IOB`
-        : `At Target (${targFmt} ${u.label}): 0 - Corr IOB`;
-      corrMathHtml = `${projLine}<br/>0 - ${res.iob} U IOB = <b>${res.corrExactU.toFixed(2)} U</b>`;
+      const zoneText = res.usesSeparateCorrectAbove ? `${targFmt}–${caFmt} ${u.label}` : `${targFmt} ${u.label}`;
+      const iobTail = res.iob > 0
+        ? `, minus ${res.iob} U active insulin = <b>${res.corrExactU.toFixed(2)} U</b>.`
+        : ` &rarr; <b>0.00 U added</b>.`;
+      corrMathHtml = `${expectedBgLine}<br/>Within your target zone (${zoneText}), so no high-sugar correction is needed${iobTail}`;
     }
   }
 
   const corrSignedDisplay = res.corrExactU > 0 ? `+${res.corrExactU.toFixed(2)} U` : `${res.corrExactU.toFixed(2)} U`;
-  const corrInSumStr = res.corrExactU >= 0 ? `+ ${res.corrExactU.toFixed(2)}` : `- ${Math.abs(res.corrExactU).toFixed(2)}`;
 
-  let splitFormulaText = 'Standard Bolus (Extended Gate OFF): 100% Immediate / 0% Extended';
-  let splitMathHtml = `100% delivered immediately = <b>${res.nowU.toFixed(2)} U Immediate</b>`;
-  if (res.shouldExtend && res.totalBolusU > 0) {
-    const isHeavyFat = res.fat >= s.heavyFatThresholdG;
-    const carbUpfrontPct = isHeavyFat ? Math.round(s.upfrontCarbFraction * 100) : 100;
-    splitFormulaText = isHeavyFat
-      ? `Heavy Fat (${res.fat}g >= ${s.heavyFatThresholdG}g): UpfrontCarbs = ${carbUpfrontPct}% Carbs * Sensitivity; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU`
-      : `UpfrontCarbs = 100% Carbs * Sensitivity; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU (5% split step)`;
-    splitMathHtml = `
-      Upfront carbs = ${res.carbs}g &times; ${carbUpfrontPct}% &times; ${actPct}% = <b>${res.upfrontCarbs}g</b> (${(res.mealNowFraction * 100).toFixed(1)}% of ${res.effectiveCarbs}g)<br/>
-      Desired Immediate = <b>${res.desiredNowU.toFixed(2)} U</b> &rarr; <b>${res.nowPct}% Immediate (${res.nowU.toFixed(2)} U)</b> + <b>${res.extPct}% Extended (${res.extU.toFixed(2)} U)</b><br/>
-      Katie Bartel duration (${res.fpus.toFixed(2)} FPU) &rarr; <b>${escapeHtml(res.durationLabel)}</b>
+  // Step 4: Plain-English Total Bolus & Safety Checks
+  let step4MathHtml = '';
+  if (res.rawMealExactU === 0 && res.corrExactU === 0) {
+    step4MathHtml = `0.00 U (food) + 0.00 U (blood sugar) = <b>0.00 U</b>`;
+  } else if (res.rawMealExactU + res.corrExactU <= 0) {
+    step4MathHtml = `${res.rawMealExactU.toFixed(2)} U (food) &minus; ${Math.abs(res.corrExactU).toFixed(2)} U (blood sugar reduction) is at or below zero &rarr; <b>0.00 U recommended</b>.`;
+  } else {
+    const corrPartStr = res.corrExactU >= 0
+      ? `+ ${res.corrExactU.toFixed(2)} U (blood sugar)`
+      : `&minus; ${Math.abs(res.corrExactU).toFixed(2)} U (blood sugar reduction)`;
+    const safetyTail = res.isCappedByMaxBolus
+      ? `<br/><b style="color:var(--rose);">Stopped at your ${res.maxBolusU} U Maximum Bolus safety limit &rarr; ${res.totalBolusU.toFixed(2)} U</b>`
+      : `<br/><span style="color:var(--green); font-weight:600;">✓ Within your ${res.maxBolusU} U safety limit</span>`;
+    step4MathHtml = `
+      ${res.rawMealExactU.toFixed(2)} U (food) ${corrPartStr} = ${res.unroundedTotalU.toFixed(2)} U<br/>
+      Rounded down to your ${res.stepU} U device step = <b>${res.uncappedBolusU.toFixed(2)} U</b>${safetyTail}
     `;
   }
 
-  const cgmSummary = res.cgmEnabled
-    ? `↓−${s.trendDownFastShift} · ↘−${s.trendDownShift} · ↗+${s.trendUpShift} · ↑+${s.trendUpFastShift}`
-    : 'Off (BGM)';
+  // Step 5: Plain-English Immediate vs. Extended Split
+  let splitRuleText = 'No extended fat-protein split is needed for this meal, so the entire dose is taken right away.';
+  let splitMathHtml = `<span style="color:var(--blue); font-weight:700;">● Take Right Now (100%): ${res.nowU.toFixed(2)} U</span>`;
+  if (res.shouldExtend && res.totalBolusU > 0) {
+    const isHeavyFat = res.fat >= s.heavyFatThresholdG;
+    const carbUpfrontPct = isHeavyFat ? Math.round(s.upfrontCarbFraction * 100) : 100;
+    const carbExtPct = 100 - carbUpfrontPct;
+    splitRuleText = isHeavyFat
+      ? `Extra-high-fat meal (${res.fat}g fat ≥ ${s.heavyFatThresholdG}g): because heavy fat slows stomach digestion, ${carbUpfrontPct}% of your regular carbs (plus any blood sugar correction) go in Right Now at first bite, and the remaining ${carbExtPct}% of carbs + all slow fat-protein insulin extend over ${res.durationLabel}.`
+      : `100% of your regular carbs and 100% of any blood sugar correction go in Right Now, while the slow fat-protein insulin delivers gradually over ${res.durationLabel} (rounded to the nearest 5% pump split).`;
+    splitMathHtml = `
+      <span style="color:var(--blue); font-weight:700;">● Take Right Now (${res.nowPct}%): ${res.nowU.toFixed(2)} U</span><br/>
+      <span style="color:var(--orange); font-weight:700;">● Deliver Extended (${res.extPct}%): ${res.extU.toFixed(2)} U</span> gradually over <b>${escapeHtml(res.durationLabel)}</b>
+    `;
+  }
 
   const targetSummary = res.usesSeparateCorrectAbove
-    ? `${formatBgNumber(res.slot.target, res.bgUnit)} / ${formatBgNumber(res.slot.correctAbove, res.bgUnit)} ${u.label}`
+    ? `${formatBgNumber(res.slot.target, res.bgUnit)} ${u.label} (corrects > ${formatBgNumber(res.slot.correctAbove, res.bgUnit)})`
     : `${formatBgNumber(res.slot.target, res.bgUnit)} ${u.label}`;
+
+  const bgSummaryParts = [];
+  bgSummaryParts.push(res.bg > 0 ? `${formatBgNumber(res.bg, res.bgUnit)} ${u.label}` : 'No BG');
+  if (res.cgmEnabled) bgSummaryParts.push(`Arrow ${res.trendArrow}`);
+  if (res.iob > 0) bgSummaryParts.push(`${res.iob} U IOB`);
 
   return `
     <div class="modal-backdrop-centered" data-action="close-modal-bg">
-      <div class="modal-card-centered" role="dialog" aria-modal="true" aria-label="Bolus Calculations">
+      <div class="modal-card-centered" role="dialog" aria-modal="true" aria-label="How Your Bolus Was Calculated">
         <div class="calc-modal-header">
           <div>
-            <div class="card-title">Bolus Calculations</div>
-            <div style="font-size:11.5px; color:var(--text-secondary);">Active Slot: ${escapeHtml(res.slot.label)}</div>
+            <div class="card-title">How Your Bolus Was Calculated</div>
+            <div style="font-size:11.5px; color:var(--text-secondary);">Time slot: ${escapeHtml(res.slot.label)}</div>
           </div>
           <button type="button" class="btn-ghost" style="padding:6px 12px;" data-action="close-modal">Close</button>
         </div>
 
         <div class="calc-step-box">
           <div class="calc-step-head">
-            <span class="calc-step-title">Saved Parameters &amp; Current Inputs</span>
+            <span class="calc-step-title">Your Settings &amp; What You Entered</span>
           </div>
           <div class="calc-param-grid">
-            <div>ICR: <b>1:${res.slot.icr} g/U</b></div>
-            <div>ISF: <b>${res.slot.isf} ${u.isfLabel}</b></div>
-            <div>Target${res.usesSeparateCorrectAbove ? ' / Corr >' : ''}: <b>${targetSummary}</b></div>
-            <div>Step / Max Cap: <b>${res.stepU} U / ${res.maxBolusU} U</b></div>
-            <div>FPU Scale: <b>${res.fpuEnabled ? `${fpuScalePct}% (1 FPU=${Math.round(10 * s.fpuScale * 10) / 10}g)` : 'Off'}</b></div>
-            <div>Extend Gates: <b>${res.fpuEnabled ? `F≥${s.fatTriggerG}g · P≥${s.proteinTriggerG}g` : 'Off'}</b></div>
-            <div>CGM Shifts: <b>${escapeHtml(cgmSummary)}</b></div>
-            <div>Sensitivity: <b>${escapeHtml(actLabel)}</b></div>
-            <div>Inputs (C/F/P): <b>${res.carbs}g / ${res.fat}g / ${res.protein}g</b></div>
-            <div>BG / Trend / IOB: <b>${res.bg > 0 ? formatBgNumber(res.bg, res.bgUnit) : '—'} · ${res.cgmEnabled ? res.trendArrow : 'Off'} · ${res.iob}U</b></div>
+            <div>Carb Ratio: <b>1 U per ${res.slot.icr}g</b></div>
+            <div>Sensitivity: <b>${res.slot.isf} ${u.isfLabel}</b></div>
+            <div>Target Sugar: <b>${targetSummary}</b></div>
+            <div>Step / Limit: <b>${res.stepU} U / ${res.maxBolusU} U max</b></div>
+            <div>FPU Setting: <b>${res.fpuEnabled ? `${fpuScalePct}% (${gramsPerFpu}g / FPU)` : 'Off'}</b></div>
+            <div>Active Mode: <b>${escapeHtml(modePlainSummary)}</b></div>
+            <div>Meal Entered: <b>${res.carbs}g C · ${res.fat}g F · ${res.protein}g P</b></div>
+            <div>Glucose / IOB: <b>${escapeHtml(bgSummaryParts.join(' · '))}</b></div>
           </div>
         </div>
 
         <div class="calc-step-box">
           <div class="calc-step-head">
-            <span class="calc-step-title">1. Fat-Protein Math (Warsaw / Katie Bartel FPU)</span>
+            <span class="calc-step-title">1. Slow Fat &amp; Protein Carbs (FPUs)</span>
             <span class="calc-step-val">+${res.scaledFpuCarbs} g</span>
           </div>
-          <div class="calc-formula-line">FP kcal = (9 &times; Fat) + (4 &times; Prot) &rarr; FPU = FP kcal &divide; 100<br/>Scaled FPU Carbs = FPU &times; 10g &times; FPU Scale</div>
-          <div class="calc-math-line">
-            ${res.fpuEnabled ? `
-              (9 &times; ${res.fat}g) + (4 &times; ${res.protein}g) = ${exactFatKcal} + ${exactProtKcal} = <b>${exactFpKcal} kcal</b> &rarr; <b>${res.fpus.toFixed(2)} FPU</b><br/>
-              Gate: ${gateReason}<br/>
-              ${res.shouldExtend
-                ? `Scaled FPU Carbs = ${res.fpus.toFixed(2)} &times; 10g &times; ${fpuScalePct}% = <b>+${res.scaledFpuCarbs} g</b>`
-                : `Scaled FPU Carbs = <b>0 g</b>`}
-            ` : `FPU Extended Dosing is turned Off &rarr; <b>0 g</b>`}
-          </div>
+          <div class="calc-formula-line">Every 100 calories from fat (9 cal/g) and protein (4 cal/g) equals 1 FPU, which acts like ${gramsPerFpu}g of slow-digesting carbs at your ${fpuScalePct}% setting once your meal passes your fat or protein threshold.</div>
+          <div class="calc-math-line">${step1MathHtml}</div>
         </div>
 
         <div class="calc-step-box">
           <div class="calc-step-head">
-            <span class="calc-step-title">2. Effective Carbs &amp; Meal Insulin</span>
+            <span class="calc-step-title">2. Food Insulin (Carbs &amp; Activity/Sick Mode)</span>
             <span class="calc-step-val">${res.rawMealExactU.toFixed(2)} U</span>
           </div>
-          <div class="calc-formula-line">Effective Carbs = (Carbs + Scaled FPU Carbs) &times; Sensitivity<br/>Meal Insulin = Effective Carbs &divide; ICR</div>
-          <div class="calc-math-line">
-            (${res.carbs}g + ${res.scaledFpuCarbs}g) &times; ${actPct}% = <b>${res.effectiveCarbs} g</b><br/>
-            ${res.effectiveCarbs}g &divide; ${res.slot.icr} g/U = <b>${res.rawMealExactU.toFixed(2)} U</b>
-          </div>
+          <div class="calc-formula-line">Combine your regular carbs and any slow FPU carbs, adjust up or down if an activity or sick-day mode is selected, and divide by your Carb Ratio.</div>
+          <div class="calc-math-line">${step2MathHtml}</div>
         </div>
 
         <div class="calc-step-box">
           <div class="calc-step-head">
-            <span class="calc-step-title">3. ${res.cgmEnabled ? '30-Min BG Projection &' : 'Blood Glucose'} Correction</span>
+            <span class="calc-step-title">3. Blood Sugar${res.cgmEnabled ? ', CGM Arrow' : ''} &amp; Active Insulin</span>
             <span class="calc-step-val">${corrSignedDisplay}</span>
           </div>
-          <div class="calc-formula-line">${escapeHtml(corrFormulaText)}</div>
+          <div class="calc-formula-line">${escapeHtml(step3RuleText)}</div>
           <div class="calc-math-line">${corrMathHtml}</div>
         </div>
 
         <div class="calc-step-box">
           <div class="calc-step-head">
-            <span class="calc-step-title">4. Total Bolus (${res.stepU} U Step &amp; ${res.maxBolusU} U Cap)</span>
+            <span class="calc-step-title">4. Total Dose &amp; Safety Limit</span>
             <span class="calc-step-val">${res.totalBolusU.toFixed(2)} U</span>
           </div>
-          <div class="calc-formula-line">Total = min( MaxBolusCap, floor_${res.stepU}( max(0, MealU + CorrU) ) )</div>
-          <div class="calc-math-line">
-            max(0, ${res.rawMealExactU.toFixed(2)} ${corrInSumStr}) = ${res.unroundedTotalU.toFixed(2)} U &rarr; floored to ${res.stepU} U = ${res.uncappedBolusU.toFixed(2)} U
-            ${res.isCappedByMaxBolus ? `<br/><b style="color:var(--rose);">Capped by Max Bolus limit (${res.maxBolusU} U) &rarr; ${res.totalBolusU.toFixed(2)} U</b>` : `= <b>${res.totalBolusU.toFixed(2)} U</b>`}
-          </div>
+          <div class="calc-formula-line">Combine food insulin and blood sugar adjustment, round down to your ${res.stepU} U dosing step (never rounding up), and check your ${res.maxBolusU} U safety limit.</div>
+          <div class="calc-math-line">${step4MathHtml}</div>
         </div>
 
-        <div class="calc-step-box" style="margin-bottom:12px;">
+        <div class="calc-step-box" style="margin-bottom:10px;">
           <div class="calc-step-head">
-            <span class="calc-step-title">5. Immediate vs. Extended Split</span>
+            <span class="calc-step-title">5. Immediate vs. Extended Timing</span>
             <span class="calc-step-val">${res.nowU.toFixed(2)}U / ${res.extU.toFixed(2)}U</span>
           </div>
-          <div class="calc-formula-line">${escapeHtml(splitFormulaText)}</div>
+          <div class="calc-formula-line">${escapeHtml(splitRuleText)}</div>
           <div class="calc-math-line">${splitMathHtml}</div>
         </div>
+
+        <button type="button" class="btn-ghost" style="width:100%; margin-bottom:8px; color:var(--blue); font-weight:700;" data-action="open-guide-from-modal" data-topic="overview">
+          📖 Read Full Guide &amp; Worked Example
+        </button>
 
         <button type="button" class="btn-primary-blue" data-action="close-modal">Done</button>
       </div>
@@ -1917,6 +1975,13 @@ document.addEventListener('click', async e => {
   } else if (action === 'open-calc-details') {
     state.modal = 'calcDetails';
     renderModalLayer();
+  } else if (action === 'open-guide-from-modal') {
+    state.modal = null;
+    state.resourceReturnView = 'calc';
+    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'overview');
+    state.view = 'resources';
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'open-confirm-erase') {
     state.modal = 'confirmErase';
     renderModalLayer();

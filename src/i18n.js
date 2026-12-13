@@ -178,8 +178,8 @@ const STRINGS = {
     backToCalc: 'Calculator',
     draftSaved: 'Saved ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'Start Here', title: 'How the Bolus Calculation Works (+ Full Example)', summary: 'Plain-English step-by-step walkthrough of every setting and a complete example bolus with FPUs & activity.' },
       { id: 'fpu', icon: '🎬', badge: '1-Min Video', title: 'Fat-Protein Units (FPUs) & Late Spikes', summary: 'Watch the 1-minute video and learn why pizza, steak, or rich meals rise 3–6 hours later.' },
-      { id: 'overview', icon: '💉', badge: 'Core', title: 'Core Ratios Across Pumps & Pens', summary: 'How Carb Ratio (ICR), Correction Factor (ISF), Target, and Omnipod Correct Above work.' },
       { id: 'cgm', icon: '📈', badge: 'Optional', title: 'CGM Trend Arrows (30-Min Projection)', summary: 'How rising and falling arrows adjust your dose—and when to skip upward arrows.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'Optional', title: 'Sensitivity Modes: Workouts & Sick Days', summary: 'Why exercise lowers insulin needs (−%) while illness or stress increases them (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'How-To', title: 'Delivering Splits on Pumps vs. Pens', summary: 'Practical tips for programming extended boluses on pumps or splitting doses with pens.' },
@@ -305,8 +305,8 @@ const STRINGS = {
     backToCalc: 'Calculadora',
     draftSaved: 'Guardado ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'Empieza aquí', title: 'Cómo se Calcula el Bolo (+ Ejemplo Completo)', summary: 'Explicación paso a paso sin tecnicismos y un ejemplo real completo con FPU, flecha MCG y ejercicio.' },
       { id: 'fpu', icon: '🎬', badge: 'Video 1 min', title: 'Unidades Grasa-Proteína (FPU) y Subidas Tardías', summary: 'Mira el video de 1 minuto y descubre por qué la pizza o comidas ricas suben 3–6 horas después.' },
-      { id: 'overview', icon: '💉', badge: 'Base', title: 'Ratios Base en Bombas y Plumas', summary: 'Cómo funcionan el ratio de carbohidratos (ICR), sensibilidad (ISF), objetivo y Omnipod.' },
       { id: 'cgm', icon: '📈', badge: 'Opcional', title: 'Flechas de Tendencia del Sensor (30 min)', summary: 'Cómo ajustan tu dosis las flechas de subida o bajada—y cuándo no sumar.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'Opcional', title: 'Modos de Sensibilidad: Ejercicio y Enfermedad', summary: 'Por qué el ejercicio reduce la necesidad de insulina (−%) y estar enfermo la aumenta (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'Práctico', title: 'Cómo Aplicar Bolos Divididos en Bomba vs. Pluma', summary: 'Consejos prácticos para programar bolos extendidos en bomba o dosis divididas con pluma.' },
@@ -432,8 +432,8 @@ const STRINGS = {
     backToCalc: 'Calculadora',
     draftSaved: 'Salvo ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'Comece aqui', title: 'Como o Cálculo de Bolus Funciona (+ Exemplo Completo)', summary: 'Passo a passo simples da conta e um exemplo completo com FPU, seta do sensor e caminhada.' },
       { id: 'fpu', icon: '🎬', badge: 'Vídeo 1 min', title: 'Unidades de Gordura-Proteína (FPU) e Altas Tardias', summary: 'Assista ao vídeo de 1 minuto e entenda por que pizza ou refeições ricas sobem 3–6h depois.' },
-      { id: 'overview', icon: '💉', badge: 'Base', title: 'Relações Básicas em Bombas e Canetas', summary: 'Como funcionam relação de carboidratos (ICR), fator de sensibilidade (ISF), meta e Omnipod.' },
       { id: 'cgm', icon: '📈', badge: 'Opcional', title: 'Setas de Tendência do Sensor (Projeção 30 min)', summary: 'Como setas subindo ou caindo ajustam o bolus—e quando evitar somar insulina.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'Opcional', title: 'Modos de Sensibilidade: Treinos e Dias Doentes', summary: 'Por que exercícios pedem menos insulina (−%) enquanto dias de doença pedem mais (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'Prático', title: 'Como Aplicar Bolus Dividido na Bomba vs. Caneta', summary: 'Dicas práticas para programar bolus estendido na bomba ou dividir doses na caneta.' },
@@ -559,8 +559,8 @@ const STRINGS = {
     backToCalc: 'Calculadora',
     draftSaved: 'Guardado ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'Comece aqui', title: 'Como Funciona o Cálculo do Bólus (+ Exemplo Completo)', summary: 'Explicação simples passo a passo e um exemplo completo com FPU, seta MCG e caminhada.' },
       { id: 'fpu', icon: '🎬', badge: 'Vídeo 1 min', title: 'Unidades Gordura-Proteína (FPU) e Subidas Tardias', summary: 'Veja o vídeo de 1 minuto e perceba porque é que pizza ou refeições ricas sobem 3–6h depois.' },
-      { id: 'overview', icon: '💉', badge: 'Base', title: 'Rácios Base em Bombas e Canetas', summary: 'Como funcionam o rácio de hidratos (ICR), fator de sensibilidade (ISF), alvo e Omnipod.' },
       { id: 'cgm', icon: '📈', badge: 'Opcional', title: 'Setas de Tendência do Sensor (Projeção 30 min)', summary: 'Como as setas a subir ou a descer ajustam a dose—e quando não somar insulina.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'Opcional', title: 'Modos de Sensibilidade: Exercício e Dias de Doença', summary: 'Porque é que o exercício reduz a necessidade de insulina (−%) e a doença a aumenta (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'Prático', title: 'Como Administrar Bólus Divididos em Bomba vs. Caneta', summary: 'Dicas práticas para programar bólus prolongado na bomba ou dividir doses com caneta.' },
@@ -689,8 +689,8 @@ const STRINGS = {
     backToCalc: '返回计算器',
     draftSaved: '已暂存 ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: '入门必读', title: '胰岛素剂量是如何计算的（附完整实例）', summary: '用通俗易懂的语言拆解每一步计算，并附带包含脂蛋白 FPU、趋势箭头与运动模式的完整实例。' },
       { id: 'fpu', icon: '🎬', badge: '1分钟视频', title: '脂蛋白单位 (FPU) 与餐后延迟高血糖', summary: '观看1分钟短片，了解披萨、牛排或高脂高蛋白饮食为何会在餐后 3–6 小时升高血糖。' },
-      { id: 'overview', icon: '💉', badge: '核心基础', title: '胰岛素泵与胰岛素笔的核心系数', summary: '详解碳水系数 (ICR)、敏感系数 (ISF)、目标血糖及 Omnipod 起矫阈值。' },
       { id: 'cgm', icon: '📈', badge: '可选功能', title: '动态血糖趋势箭头 (30分钟预测)', summary: '上升或下降箭头如何微调剂量——以及何时必须避免叠加剂量。' },
       { id: 'sensitivity', icon: '🌡️', badge: '可选功能', title: '敏感度模式：运动减量与生病加量', summary: '为什么运动会减少胰岛素需求 (−%)，而生病或压力会增加需求 (+%)。' },
       { id: 'pumps-pens', icon: '⏱️', badge: '实用技巧', title: '胰岛素泵与胰岛素笔如何执行分次剂量', summary: '使用胰岛素泵设置双波/延长大剂量，或使用胰岛素笔分次注射的实用方法。' },
@@ -819,8 +819,8 @@ const STRINGS = {
     backToCalc: '返回計算機',
     draftSaved: '已暫存 ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: '入門必讀', title: '胰島素劑量是如何計算的（附完整實例）', summary: '以淺顯易懂的日常語言拆解每一步計算，並附帶結合 FPU、趨勢箭頭與運動模式的完整實例。' },
       { id: 'fpu', icon: '🎬', badge: '1分鐘影片', title: '脂蛋白單位 (FPU) 與餐後延遲高血糖', summary: '觀看1分鐘短片，了解披薩、牛排或高脂高蛋白餐點為何在餐後 3–6 小時讓血糖上升。' },
-      { id: 'overview', icon: '💉', badge: '核心基礎', title: '胰島素幫浦與胰島素筆的核心係數', summary: '說明碳水係數 (ICR)、敏感度係數 (ISF)、目標血糖與 Omnipod 校正門檻。' },
       { id: 'cgm', icon: '📈', badge: '選用功能', title: 'CGM 趨勢箭頭 (30分鐘預測)', summary: '上升與下降箭頭如何調整劑量——以及何時應避免疊加劑量。' },
       { id: 'sensitivity', icon: '🌡️', badge: '選用功能', title: '敏感度模式：運動減量與生病加量', summary: '為何運動會降低胰島素需求 (−%)，而生病或壓力會提高需求 (+%)。' },
       { id: 'pumps-pens', icon: '⏱️', badge: '實用技巧', title: '幫浦與胰島素筆如何執行分次劑量', summary: '在幫浦設定雙波/延長劑量，或使用胰島素筆分次施打的實用建議。' },
@@ -949,8 +949,8 @@ const STRINGS = {
     backToCalc: 'Máy tính',
     draftSaved: 'Đã lưu ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'Bắt đầu', title: 'Cách Tính Liều Bolus Từng Bước (+ Ví dụ Đầy đủ)', summary: 'Giải thích dễ hiểu từng bước tính và ví dụ thực tế kết hợp FPU, mũi tên CGM cùng vận động.' },
       { id: 'fpu', icon: '🎬', badge: 'Video 1 phút', title: 'Đơn vị Béo-Đạm (FPU) & Tăng đường huyết muộn', summary: 'Xem video 1 phút để hiểu vì sao pizza, bít tết hay bữa ăn giàu đạm-béo làm tăng đường sau 3–6 giờ.' },
-      { id: 'overview', icon: '💉', badge: 'Cốt lõi', title: 'Các Hệ số Cơ bản trên Bơm & Bút tiêm', summary: 'Cách hoạt động của Tỷ lệ Carb (ICR), Hệ số nhạy cảm (ISF), Mục tiêu và ngưỡng Omnipod.' },
       { id: 'cgm', icon: '📈', badge: 'Tùy chọn', title: 'Mũi tên Xu hướng CGM (Dự báo 30 phút)', summary: 'Cách mũi tên tăng/giảm điều chỉnh liều insulin—và khi nào không nên cộng thêm liều.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'Tùy chọn', title: 'Chế độ Nhạy cảm: Tập luyện & Ngày ốm', summary: 'Vì sao vận động làm giảm nhu cầu insulin (−%) trong khi ốm sốt hoặc căng thẳng làm tăng (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'Thực hành', title: 'Cách Chia Liều trên Bơm so với Bút tiêm', summary: 'Mẹo cài đặt liều kéo dài trên bơm insulin hoặc chia liều an toàn khi dùng bút tiêm.' },
@@ -1079,8 +1079,8 @@ const STRINGS = {
     backToCalc: '계산기',
     draftSaved: '임시 저장됨 ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: '먼저 읽기', title: '볼루스 계산 원리 쉽게 이해하기 (+ 전체 예시)', summary: '어려운 수식 없이 단계별 계산 원리와 FPU·CGM 화살표·운동 모드를 모두 포함한 실전 예시를 안내합니다.' },
       { id: 'fpu', icon: '🎬', badge: '1분 영상', title: '지방-단백질 단위(FPU)와 지연 고혈당', summary: '1분 영상을 통해 피자, 스테이크 등 고지방·고단백 식사 후 3~6시간 뒤 혈당이 오르는 이유를 알아보세요.' },
-      { id: 'overview', icon: '💉', badge: '핵심 기본', title: '펌프 및 인슐린 펜의 핵심 비율', summary: '탄수화물 비(ICR), 교정계수(ISF), 목표 혈당 및 Omnipod 교정 시작 기준을 설명합니다.' },
       { id: 'cgm', icon: '📈', badge: '선택 기능', title: 'CGM 추세 화살표 (30분 혈당 예측)', summary: '상승·하강 화살표가 용량을 조절하는 원리와 상승 화살표 적용을 피해야 할 때를 안내합니다.' },
       { id: 'sensitivity', icon: '🌡️', badge: '선택 기능', title: '민감도 모드: 운동 및 아픈 날 조절', summary: '운동 시 인슐린 요구량이 줄고(−%), 감기·스트레스 시 늘어나는(+%) 이유를 알아봅니다.' },
       { id: 'pumps-pens', icon: '⏱️', badge: '실전 팁', title: '인슐린 펌프 vs 펜에서의 분할 주입법', summary: '펌프의 연장 볼루스 설정법과 인슐린 펜 사용자의 분할 투여 상담 팁을 소개합니다.' },
@@ -1209,8 +1209,8 @@ const STRINGS = {
     backToCalc: 'الحاسبة',
     draftSaved: 'تم الحفظ ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'ابدأ من هنا', title: 'كيف تُحسب جرعة البولس خطوة بخطوة (+ مثال شامل)', summary: 'شرح مبسّط بدون رموز برمجية مع مثال عملي يجمع الكربوهيدرات والدهون (FPU) وسهم الحساس والنشاط.' },
       { id: 'fpu', icon: '🎬', badge: 'فيديو دقيقة', title: 'وحدات الدهون والبروتين (FPU) والارتفاع المتأخر', summary: 'شاهد فيديو الدقيقة الواحدة لتعرف لماذا ترفع البيتزا أو اللحوم الوجبات الدسمة السكر بعد 3–6 ساعات.' },
-      { id: 'overview', icon: '💉', badge: 'أساسي', title: 'المعاملات الأساسية في المضخات والأقلام', summary: 'شرح معامل الكربوهيدرات (ICR) ومعامل التصحيح (ISF) والهدف وحد التصحيح في Omnipod.' },
       { id: 'cgm', icon: '📈', badge: 'اختياري', title: 'أسهم اتجاه الحساس (توقّع 30 دقيقة)', summary: 'كيف تعدّل أسهم الصعود والهبوط جرعتك—ومتى يجب تجنّب إضافة جرعة صعود.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'اختياري', title: 'أوضاع الحساسية: الرياضة وأيام المرض', summary: 'لماذا تقلل الرياضة الحاجة للأنسولين (−%) بينما يرفعها المرض أو التوتر (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'تطبيقي', title: 'تطبيق الجرعات المقسّمة بالمضخة مقابل القلم', summary: 'نصائح عملية لبرمجة البولس الممتد في المضخة أو تقسيم الجرعة بمشورة طبيبك عند استخدام الأقلام.' },
@@ -1339,8 +1339,8 @@ const STRINGS = {
     backToCalc: 'Calculator',
     draftSaved: 'Na-save ✓',
     glossaryItems: [
+      { id: 'overview', icon: '🧮', badge: 'Simulan Dito', title: 'Paano Kinukuwenta ang Bolus (+ Buong Halimbawa)', summary: 'Madaling sundang paliwanag sa bawat hakbang at kumpletong halimbawa na may FPU, CGM arrow at lakad.' },
       { id: 'fpu', icon: '🎬', badge: '1-Min Video', title: 'Fat-Protein Units (FPUs) at Huling Pagtaas ng Sugar', summary: 'Panoorin ang 1-minutong video kung bakit tumataas ang blood sugar 3–6 oras matapos kumain ng pizza o karne.' },
-      { id: 'overview', icon: '💉', badge: 'Pundasyon', title: 'Mga Pangunahing Ratio sa Pump at Pen', summary: 'Paano gumagana ang Carb Ratio (ICR), Correction Factor (ISF), Target, at Omnipod Correct Above.' },
       { id: 'cgm', icon: '📈', badge: 'Opsyonal', title: 'CGM Trend Arrows (30-Minutong Tantya)', summary: 'Paano binabago ng pataas at pababang arrow ang dose—at kailan hindi dapat magdagdag.' },
       { id: 'sensitivity', icon: '🌡️', badge: 'Opsyonal', title: 'Sensitivity Modes: Ehersisyo at May Sakit', summary: 'Bakit bumababa ang kailangang insulin sa ehersisyo (−%) at tumataas kapag may sakit (+%).' },
       { id: 'pumps-pens', icon: '⏱️', badge: 'Gabay', title: 'Paano Gawin ang Split Dose sa Pump vs. Pen', summary: 'Praktikal na tip sa pag-program ng extended bolus sa pump o paghahati ng dose sa insulin pen.' },
