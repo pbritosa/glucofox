@@ -1,7 +1,7 @@
 {
   "name": "glucofox",
   "version": "1.0.0",
-  "description": "Open-source (#WeAreNotWaiting) Fat-Protein (Warsaw/Katie Bartel FPU) & CGM-Trend Split Bolus Calculator with Zero-Custody sync",
+  "description": "Open-source Fat-Protein (Warsaw/Katie Bartel FPU) & CGM-Trend Split Bolus Calculator",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {

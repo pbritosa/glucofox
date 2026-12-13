@@ -1,6 +1,6 @@
 # 🦊 GlucoFox
 
-**Open-Source (`#WeAreNotWaiting`) Fat-Protein & CGM-Trend Split Bolus Calculator with Zero-Custody Sync**
+**Open-Source Fat-Protein & CGM-Trend Split Bolus Calculator**
 
 GlucoFox is a fast, mobile-first Progressive Web App (PWA) for people living with Type 1 Diabetes who use insulin pumps (Manual Mode / Extended Bolus) or smart pens alongside a CGM. It transparently calculates **Warsaw / Katie Bartel Fat-Protein Unit (FPU)** extended splits, **high-fat gastric-delay** upfront shifts, and **30-minute CGM trend arrow projections**—while keeping **100% of your data in your own hands** ($0 backend, zero central patient database, zero analytics).
 
@@ -8,7 +8,7 @@ GlucoFox is a fast, mobile-first Progressive Web App (PWA) for people living wit
 
 ---
 
-## ✨ Core Features & `#WeAreNotWaiting` Safety Tenets
+## ✨ Core Features & Safety Guardrails
 
 - **Radical Math Transparency:** Tap **"See bolus calculations"** on any calculation to view a centered, step-by-step breakdown showing every formula alongside your saved parameters and live inputs.
 - **Blank-Slate Safety Onboarding:** Never pre-fills stranger insulin ratios. The calculator remains locked until you accept the Informed-Use agreement, configure your clinician-prescribed ratios, and set a mandatory **Max Single Bolus Safety Cap (`U`)**.

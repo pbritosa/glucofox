@@ -1,5 +1,5 @@
 /**
- * Zero-Custody Storage & Personal Google Drive `appDataFolder` Sync (#WeAreNotWaiting)
+ * Private On-Device Storage & Personal Google Drive `appDataFolder` Sync
  *
  * GlucoFox holds ZERO central patient database:
  * 1. Always persists locally on the user's device (`localStorage`) for instant offline operation.

@@ -1,123 +1,191 @@
 /**
- * GlucoFox Read Me & Learning Center (#WeAreNotWaiting)
- * Intentionally styled as a warm editorial Learning Center with a Topic Dropdown
- * (distinct from the numbered circle Setup Stepper) + embedded 1-minute FPU video!
+ * GlucoFox Read Me & Learning Center
+ * Features:
+ * - Default Glossary overview with 2-line summary cards for all 6 guides
+ * - High-contrast button-styled Topic Switcher (clearly visible in Light & Dark Mode)
+ * - Embedded 1-minute FPU Learning Center video
+ * - Multi-language UI labels & Glossary summaries (EN, ES, PT-BR, PT-PT)
  */
+
+import { t, getGlossaryItems } from './i18n.js';
 
 export const RESOURCE_CHAPTERS = [
   {
-    id: 'overview',
-    shortTitle: 'Core Ratios & Pump / Pen Differences',
-    fullTitle: 'Core Insulin Ratios Across Pumps & Pens',
-    eyebrow: 'LEARNING GUIDE · CORE FOUNDATION',
-    eyebrowClass: 'eyebrow-blue'
-  },
-  {
     id: 'fpu',
-    shortTitle: '🎬 Fat-Protein Units (FPUs) + 1-Min Video',
-    fullTitle: 'Fat-Protein Units (FPUs) & Gastric Delay',
-    eyebrow: 'LEARNING GUIDE · WARSAW & KATIE BARTEL RD',
+    eyebrow: 'GUIDE 1 OF 6 · FAT & PROTEIN',
     eyebrowClass: 'eyebrow-orange'
   },
   {
+    id: 'overview',
+    eyebrow: 'GUIDE 2 OF 6 · CORE FOUNDATION',
+    eyebrowClass: 'eyebrow-blue'
+  },
+  {
     id: 'cgm',
-    shortTitle: 'CGM Trend Arrows (Optional & 4-Way)',
-    fullTitle: 'CGM Trend Arrows (Optional & 4-Way Tunable)',
-    eyebrow: 'LEARNING GUIDE · 30-MINUTE MOMENTUM',
+    eyebrow: 'GUIDE 3 OF 6 · 30-MINUTE MOMENTUM',
     eyebrowClass: 'eyebrow-indigo'
   },
   {
     id: 'sensitivity',
-    shortTitle: 'Sensitivity Modes (Activity −% & Sick +%)',
-    fullTitle: 'Sensitivity Modes: Workouts (−%) & Sick Days (+%)',
-    eyebrow: 'LEARNING GUIDE · SENSITIVITY & ILLNESS',
+    eyebrow: 'GUIDE 4 OF 6 · WORKOUTS & ILLNESS',
     eyebrowClass: 'eyebrow-green'
   },
   {
     id: 'pumps-pens',
-    shortTitle: 'Delivering Splits on Pumps vs. Pens',
-    fullTitle: 'Delivering Extended Splits on Pumps vs. Pens (MDI)',
-    eyebrow: 'LEARNING GUIDE · PRACTICAL DELIVERY',
+    eyebrow: 'GUIDE 5 OF 6 · PRACTICAL DELIVERY',
     eyebrowClass: 'eyebrow-blue'
   },
   {
     id: 'references',
-    shortTitle: 'Scientific Papers & Open-Source Links',
-    fullTitle: 'Peer-Reviewed Papers & Open-Source Links',
-    eyebrow: 'LEARNING GUIDE · CLINICAL BIBLIOGRAPHY',
+    eyebrow: 'GUIDE 6 OF 6 · SCIENTIFIC SOURCES',
     eyebrowClass: 'eyebrow-blue'
   }
 ];
 
 export function normalizeResourceTopic(topic) {
-  if (!topic || topic === 'top') return 'overview';
+  if (!topic || topic === 'glossary' || topic === 'top') return 'glossary';
   if (topic === 'activity') return 'sensitivity';
-  return RESOURCE_CHAPTERS.some(c => c.id === topic) ? topic : 'overview';
+  return RESOURCE_CHAPTERS.some(c => c.id === topic) ? topic : 'glossary';
 }
 
-export function renderReadMeSummaryCardHtml() {
+export function renderReadMeSummaryCardHtml(lang = 'en') {
+  const headings = {
+    en: {
+      title: '📖 How GlucoFox Works',
+      badge: '4 Building Blocks',
+      lead: 'Standard bolus calculators only look at <b>carbohydrates</b> and your <b>current blood sugar</b>. GlucoFox combines <b>four clear building blocks</b>—and lets you turn off any optional block you don\'t use:',
+      req: 'Required',
+      opt: 'Optional',
+      p1Title: 'Core Carbs & Glucose Correction',
+      p1Desc: 'Adapts to your equipment: <b>ICR</b>, <b>ISF</b>, and <b>Target</b> for all pumps & pens (plus Omnipod\'s optional <b>Correct Above</b> threshold).',
+      p2Title: 'Fat & Protein Extended Split (FPU)',
+      p2Desc: 'Uses the Warsaw / Katie Bartel RD <b>Fat-Protein Unit</b> model to add gentle extended insulin over <b>3–8 hours</b> for heavy meals.',
+      p3Title: 'CGM Trend Arrow Projection',
+      p3Desc: 'Projects 30-minute glucose direction across all four arrows (<b>↓ ↘ ↗ ↑</b>). Using fingersticks only? Toggle it off in one tap.',
+      p4Title: 'Sensitivity Modes (−% & +%)',
+      p4Desc: 'Custom percentage adjustments—reduce doses for workouts (<b>Walk −25%</b>, <b>Gym −40%</b>) or boost doses on resistant days (<b>Sick +25%</b>).',
+      exploreCaps: 'LEARNING CENTER & 1-MINUTE VIDEO',
+      vidTitle: 'Watch: What Is an FPU? (1-Min Video)',
+      vidSub: 'Visual guide to why rich meals rise hours later',
+      browseAllBtn: '📚 Browse All 6 Learning Guides'
+    },
+    es: {
+      title: '📖 Cómo Funciona GlucoFox',
+      badge: '4 Bloques',
+      lead: 'Las calculadoras comunes solo miran los <b>carbohidratos</b> y tu <b>glucosa actual</b>. GlucoFox combina <b>cuatro bloques claros</b>—y puedes desactivar cualquier bloque opcional:',
+      req: 'Obligatorio',
+      opt: 'Opcional',
+      p1Title: 'Carbohidratos Base y Corrección',
+      p1Desc: 'Se adapta a tu equipo: <b>ICR</b>, <b>ISF</b> y <b>Objetivo</b> en bombas y plumas (más el umbral <b>Corregir Sobre</b> de Omnipod).',
+      p2Title: 'Bolo Extendido por Grasas y Proteínas (FPU)',
+      p2Desc: 'Usa el modelo <b>FPU</b> (Varsovia / Katie Bartel RD) para sugerir insulina suave durante <b>3–8 horas</b> en comidas ricas.',
+      p3Title: 'Proyección de Flechas del Sensor (MCG)',
+      p3Desc: 'Proyecta hacia dónde va tu glucosa en <b>30 minutos</b> (<b>↓ ↘ ↗ ↑</b>). ¿Solo usas glucómetro capilar? Apágalo en un toque.',
+      p4Title: 'Modos de Sensibilidad (−% y +%)',
+      p4Desc: 'Ajustes en porcentaje—reduce en ejercicio (<b>Caminata −25%</b>, <b>Gimnasio −40%</b>) o aumenta en enfermedad (<b>Enfermo +25%</b>).',
+      exploreCaps: 'CENTRO DE APRENDIZAJE Y VIDEO DE 1 MINUTO',
+      vidTitle: 'Ver: ¿Qué es una FPU? (Video de 1 min)',
+      vidSub: 'Guía visual sobre subidas tardías por grasa y proteína',
+      browseAllBtn: '📚 Ver todas las guías del glosario'
+    },
+    'pt-BR': {
+      title: '📖 Como o GlucoFox Funciona',
+      badge: '4 Blocos',
+      lead: 'Calculadoras comuns olham apenas <b>carboidratos</b> e a <b>glicemia atual</b>. O GlucoFox combina <b>quatro blocos claros</b>—e você pode desligar qualquer bloco opcional:',
+      req: 'Obrigatório',
+      opt: 'Opcional',
+      p1Title: 'Carboidratos e Correção de Glicemia',
+      p1Desc: 'Adapta-se ao seu aparelho: <b>ICR</b>, <b>ISF</b> e <b>Meta</b> para bombas e canetas (mais o limite <b>Corrigir Acima</b> do Omnipod).',
+      p2Title: 'Divisão Estendida de Gordura e Proteína (FPU)',
+      p2Desc: 'Usa o modelo <b>FPU</b> (Varsóvia / Katie Bartel RD) para sugerir insulina suave por <b>3–8 horas</b> em refeições pesadas.',
+      p3Title: 'Projeção das Setas do Sensor (CGM)',
+      p3Desc: 'Projeta a direção da glicemia em <b>30 minutos</b> (<b>↓ ↘ ↗ ↑</b>). Usa apenas ponta de dedo? Desative com um toque.',
+      p4Title: 'Modos de Sensibilidade (−% e +%)',
+      p4Desc: 'Ajustes percentuais—reduza em treinos (<b>Walk −25%</b>, <b>Gym −40%</b>) ou aumente em dias resistentes (<b>Sick +25%</b>).',
+      exploreCaps: 'CENTRAL DE APRENDIZADO E VÍDEO DE 1 MINUTO',
+      vidTitle: 'Assistir: O que é FPU? (Vídeo de 1 min)',
+      vidSub: 'Guia visual sobre altas tardias de gorduras e proteínas',
+      browseAllBtn: '📚 Ver todos os 6 guias explicativos'
+    },
+    'pt-PT': {
+      title: '📖 Como Funciona o GlucoFox',
+      badge: '4 Blocos',
+      lead: 'As calculadoras comuns olham apenas para os <b>hidratos de carbono</b> e a <b>glicemia atual</b>. O GlucoFox combina <b>quatro blocos claros</b>—podendo desligar qualquer bloco opcional:',
+      req: 'Obrigatório',
+      opt: 'Opcional',
+      p1Title: 'Hidratos Base e Correção da Glicemia',
+      p1Desc: 'Adapta-se ao seu dispositivo: <b>ICR</b>, <b>ISF</b> e <b>Alvo</b> para bombas e canetas (mais o limiar <b>Corrigir Acima</b> da Omnipod).',
+      p2Title: 'Bólus Prolongado de Gordura e Proteína (FPU)',
+      p2Desc: 'Aplica o modelo <b>FPU</b> (Varsóvia / Katie Bartel RD) para sugerir insulina suave ao longo de <b>3–8 horas</b> em refeições ricas.',
+      p3Title: 'Projeção das Setas do Sensor (MCG)',
+      p3Desc: 'Projeta a direção da glicemia a <b>30 minutos</b> (<b>↓ ↘ ↗ ↑</b>). Usa apenas picada no dedo? Desligue num toque.',
+      p4Title: 'Modos de Sensibilidade (−% e +%)',
+      p4Desc: 'Ajustes percentuais—reduza no exercício (<b>Walk −25%</b>, <b>Gym −40%</b>) ou aumente em dias de doença (<b>Sick +25%</b>).',
+      exploreCaps: 'CENTRO DE APRENDIZAGEM E VÍDEO DE 1 MINUTO',
+      vidTitle: 'Ver: O que é uma FPU? (Vídeo de 1 min)',
+      vidSub: 'Guia visual sobre subidas tardias de gordura e proteína',
+      browseAllBtn: '📚 Ver todos os 6 guias do glossário'
+    }
+  };
+  const h = headings[lang] || headings.en;
+
   return `
     <div class="card readme-hero-card">
       <div class="card-header-row" style="margin-bottom:8px;">
-        <span class="card-title">📖 How GlucoFox Works</span>
-        <span class="badge badge-blue">#WeAreNotWaiting</span>
+        <span class="card-title">${h.title}</span>
+        <span class="badge badge-blue">${h.badge}</span>
       </div>
-      <p class="explainer-lead">
-        Standard bolus calculators only look at <b>carbohydrates</b> and your <b>current blood sugar</b>. GlucoFox combines <b>four clear building blocks</b>—and lets you turn off any optional block you don't use:
-      </p>
+      <p class="explainer-lead">${h.lead}</p>
 
       <div class="readme-pillars">
         <div class="readme-pillar">
           <div class="pillar-num pillar-blue">1</div>
           <div>
-            <div class="pillar-title">Core Carbs &amp; Glucose Correction <span class="mini-tag tag-req">Required</span></div>
-            <div class="pillar-desc">Adapts to your equipment: <b>ICR</b>, <b>ISF</b>, and <b>Target</b> for all pumps &amp; pens (plus Omnipod's optional <b>Correct Above</b> threshold).</div>
+            <div class="pillar-title">${h.p1Title} <span class="mini-tag tag-req">${h.req}</span></div>
+            <div class="pillar-desc">${h.p1Desc}</div>
           </div>
         </div>
 
         <div class="readme-pillar">
           <div class="pillar-num pillar-orange">2</div>
           <div>
-            <div class="pillar-title">Fat &amp; Protein Extended Split (FPU) <span class="mini-tag tag-opt">Optional</span></div>
-            <div class="pillar-desc">Uses the Warsaw / Katie Bartel RD <b>Fat-Protein Unit</b> model to add gentle extended insulin over <b>3–8 hours</b> for heavy meals.</div>
+            <div class="pillar-title">${h.p2Title} <span class="mini-tag tag-opt">${h.opt}</span></div>
+            <div class="pillar-desc">${h.p2Desc}</div>
           </div>
         </div>
 
         <div class="readme-pillar">
           <div class="pillar-num pillar-indigo">3</div>
           <div>
-            <div class="pillar-title">CGM Trend Arrow Projection <span class="mini-tag tag-opt">Optional</span></div>
-            <div class="pillar-desc">Projects 30-minute glucose direction across all four arrows (<b>↓ ↘ ↗ ↑</b>). Using fingersticks only? Toggle it off in one tap.</div>
+            <div class="pillar-title">${h.p3Title} <span class="mini-tag tag-opt">${h.opt}</span></div>
+            <div class="pillar-desc">${h.p3Desc}</div>
           </div>
         </div>
 
         <div class="readme-pillar">
           <div class="pillar-num pillar-green">4</div>
           <div>
-            <div class="pillar-title">Sensitivity Modes (−% &amp; +%) <span class="mini-tag tag-opt">Optional</span></div>
-            <div class="pillar-desc">Custom percentage adjustments—reduce doses for workouts (<b>Walk −25%</b>, <b>Gym −40%</b>) or boost doses on resistant days (<b>Sick +25%</b>).</div>
+            <div class="pillar-title">${h.p4Title} <span class="mini-tag tag-opt">${h.opt}</span></div>
+            <div class="pillar-desc">${h.p4Desc}</div>
           </div>
         </div>
       </div>
 
       <div class="readme-links-box">
         <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:7px; letter-spacing:0.04em;">
-          EXPLORE THE GLUCOFOX LEARNING CENTER
+          ${h.exploreCaps}
         </div>
         <button type="button" class="video-promo-btn" data-action="open-resources" data-topic="fpu">
           <span style="font-size:18px;">🎬</span>
           <span style="text-align:left; flex:1;">
-            <b style="display:block; font-size:13px;">Watch: What Is an FPU? (1-Min Video)</b>
-            <span style="font-size:11.5px; opacity:0.88; font-weight:500;">Visual guide to delayed fat &amp; protein spikes</span>
+            <b style="display:block; font-size:13px;">${h.vidTitle}</b>
+            <span style="font-size:11.5px; opacity:0.88; font-weight:500;">${h.vidSub}</span>
           </span>
           <span>&rarr;</span>
         </button>
-        <div class="resource-chip-grid" style="margin-top:8px;">
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="overview">💉 Pumps &amp; Pens Ratios</button>
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="cgm">📈 CGM Arrows Guide</button>
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="sensitivity">🌡️ Sensitivity &amp; Sick Days</button>
-          <button type="button" class="resource-jump-chip" data-action="open-resources" data-topic="references">🔬 Scientific Papers</button>
-        </div>
+        <button type="button" class="btn-ghost" style="width:100%; margin-top:8px; color:var(--blue); font-weight:700;" data-action="open-resources" data-topic="glossary">
+          ${h.browseAllBtn}
+        </button>
       </div>
     </div>
   `;
@@ -251,11 +319,6 @@ function renderChapterBodyHtml(chapterId) {
             <div class="ref-link-sub"><i>Exercise management in type 1 diabetes: a consensus statement.</i></div>
           </a>
 
-          <a class="ref-link-item" href="https://wearenotwaiting.net/" target="_blank" rel="noopener noreferrer">
-            <div class="ref-link-title">#WeAreNotWaiting Open-Source Diabetes Community &nearr;</div>
-            <div class="ref-link-sub">Patient-driven open-source Type 1 Diabetes innovation &amp; safety transparency.</div>
-          </a>
-
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
             <a class="btn-ghost" style="text-decoration:none; font-size:12px;" href="./disclaimer.html" target="_blank" rel="noopener noreferrer">⚖️ Clinical Disclaimer</a>
             <a class="btn-ghost" style="text-decoration:none; font-size:12px;" href="./privacy.html" target="_blank" rel="noopener noreferrer">🔒 Privacy Policy</a>
@@ -269,14 +332,61 @@ function renderChapterBodyHtml(chapterId) {
 }
 
 export function renderResourcesLibraryViewHtml(
-  activeTopic = 'overview',
+  activeTopic = 'glossary',
   returnTarget = 'calc',
-  returnLabel = 'Back to Calculator',
-  fromSetupMode = false
+  returnLabel = 'Calculator',
+  fromSetupMode = false,
+  lang = 'en'
 ) {
   const cleanId = normalizeResourceTopic(activeTopic);
+  const glossary = getGlossaryItems(lang);
+
+  // 1. GLOSSARY OVERVIEW PAGE (2-Line Summary Cards of All Guides!)
+  if (cleanId === 'glossary') {
+    return `
+      ${fromSetupMode ? `
+        <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
+          <span>&larr; ${returnLabel}</span>
+          <span style="font-size:11px; opacity:0.88; font-weight:600;">${t(lang, 'draftSaved')}</span>
+        </button>
+      ` : ''}
+
+      <div class="card learning-center-header-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="learning-book-badge">📖</div>
+            <div>
+              <div style="font-size:16.5px; font-weight:800; letter-spacing:-0.015em;">${t(lang, 'lcTitle')}</div>
+              <div style="font-size:12px; color:var(--text-secondary); line-height:1.4; margin-top:2px;">
+                ${t(lang, 'lcGlossarySub')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glossary-card-list">
+        ${glossary.map(item => `
+          <button type="button" class="glossary-card-btn" data-action="pick-resource-chapter" data-topic="${item.id}">
+            <div class="glossary-icon-box">${item.icon}</div>
+            <div class="glossary-text-col">
+              <div class="glossary-title-row">
+                <span class="glossary-card-title">${item.title}</span>
+                <span class="glossary-mini-badge ${item.id === 'fpu' ? 'is-video' : ''}">${item.badge}</span>
+              </div>
+              <div class="glossary-card-summary">${item.summary}</div>
+            </div>
+            <span class="glossary-chevron" aria-hidden="true">&rsaquo;</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // 2. INDIVIDUAL GUIDE VIEW (With Clear Dark-Mode-Proof Topic Switcher Button + Back to Glossary!)
   const idx = RESOURCE_CHAPTERS.findIndex(c => c.id === cleanId);
-  const chapter = RESOURCE_CHAPTERS[idx >= 0 ? idx : 0];
+  const chapterMeta = RESOURCE_CHAPTERS[idx >= 0 ? idx : 0];
+  const currentGlossaryItem = glossary.find(g => g.id === chapterMeta.id) || glossary[0];
   const prevChap = idx > 0 ? RESOURCE_CHAPTERS[idx - 1] : null;
   const nextChap = idx < RESOURCE_CHAPTERS.length - 1 ? RESOURCE_CHAPTERS[idx + 1] : null;
 
@@ -284,65 +394,69 @@ export function renderResourcesLibraryViewHtml(
     ${fromSetupMode ? `
       <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
         <span>&larr; ${returnLabel}</span>
-        <span style="font-size:11px; opacity:0.85; font-weight:600;">Draft saved ✓</span>
+        <span style="font-size:11px; opacity:0.88; font-weight:600;">${t(lang, 'draftSaved')}</span>
       </button>
     ` : ''}
 
-    <!-- Distinct Warm Editorial Learning Center Header + Topic Dropdown (Zero 6-Pill Grid Confusion!) -->
+    <!-- Distinct Warm Editorial Header + High-Contrast Topic Picker Button -->
     <div class="card learning-center-header-card">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:11px;">
         <div style="display:flex; align-items:center; gap:9px;">
           <div class="learning-book-badge">📖</div>
-          <div>
-            <div style="font-size:15.5px; font-weight:800; letter-spacing:-0.015em;">GlucoFox Learning Center</div>
-            <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">Reference Guide ${idx + 1} of ${RESOURCE_CHAPTERS.length}</div>
-          </div>
+          <div style="font-size:15px; font-weight:800; letter-spacing:-0.015em;">${t(lang, 'lcTitle')}</div>
         </div>
-        ${!fromSetupMode ? `
-          <button type="button" class="btn-ghost" style="padding:6px 11px; font-size:12px;" data-action="nav" data-target="${returnTarget}">
-            &larr; ${returnLabel}
-          </button>
-        ` : ''}
+        <button type="button" class="btn-all-guides" data-action="pick-resource-chapter" data-topic="glossary">
+          &larr; ${t(lang, 'lcAllGuidesBtn')}
+        </button>
       </div>
 
-      <label for="sel-learning-topic" style="display:block; font-size:11px; font-weight:700; color:var(--orange); letter-spacing:0.05em; text-transform:uppercase; margin-bottom:5px;">
-        Choose Guide Topic
-      </label>
-      <select id="sel-learning-topic" class="learning-topic-select" aria-label="Choose Learning Center guide topic">
-        ${RESOURCE_CHAPTERS.map((c, i) => `
-          <option value="${c.id}" ${c.id === chapter.id ? 'selected' : ''}>
-            Guide ${i + 1}: ${c.shortTitle}
-          </option>
-        `).join('')}
-      </select>
+      <!-- Unmistakable Button-Styled Dropdown (Bright Up/Down Arrow Badge in Dark & Light Mode!) -->
+      <div class="topic-picker-btn-wrap">
+        <div class="topic-picker-visual">
+          <div style="min-width:0; flex:1;">
+            <span class="topic-picker-kicker">${t(lang, 'lcChooseTopicLbl')} (${idx + 1}/${RESOURCE_CHAPTERS.length})</span>
+            <span class="topic-picker-current">${currentGlossaryItem.icon} ${currentGlossaryItem.title}</span>
+          </div>
+          <span class="topic-picker-arrows-pill" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+          </span>
+        </div>
+        <select id="sel-learning-topic" class="topic-picker-native-overlay" aria-label="${t(lang, 'lcChooseTopicLbl')}">
+          ${glossary.map((g, i) => `
+            <option value="${g.id}" ${g.id === chapterMeta.id ? 'selected' : ''}>
+              ${i + 1}. ${g.title}
+            </option>
+          `).join('')}
+        </select>
+      </div>
     </div>
 
     <!-- Active Single Guide Article -->
     <div class="card resource-article-card learning-article-accent">
-      <div class="section-eyebrow ${chapter.eyebrowClass}">${chapter.eyebrow}</div>
-      <h2 class="resource-h3" style="font-size:18.5px; margin-bottom:10px;">${chapter.fullTitle}</h2>
-      ${renderChapterBodyHtml(chapter.id)}
+      <div class="section-eyebrow ${chapterMeta.eyebrowClass}">${chapterMeta.eyebrow}</div>
+      <h2 class="resource-h3" style="font-size:18.5px; margin-bottom:10px;">${currentGlossaryItem.title}</h2>
+      ${renderChapterBodyHtml(chapterMeta.id)}
     </div>
 
     <!-- Bottom Prev / Next Guide Navigation -->
     <div class="wizard-footer-row">
       ${prevChap ? `
         <button type="button" class="btn-ghost wizard-nav-btn" data-action="pick-resource-chapter" data-topic="${prevChap.id}">
-          &larr; Prev Guide
+          &larr; ${t(lang, 'lcPrevGuide')}
         </button>
       ` : `
-        <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="${returnTarget}">
-          &larr; ${returnLabel}
+        <button type="button" class="btn-ghost wizard-nav-btn" data-action="pick-resource-chapter" data-topic="glossary">
+          &larr; ${t(lang, 'lcAllGuidesBtn')}
         </button>
       `}
 
       ${nextChap ? `
         <button type="button" class="btn-recalc wizard-nav-btn" style="background:var(--orange-soft); color:var(--orange);" data-action="pick-resource-chapter" data-topic="${nextChap.id}">
-          Next Guide &rarr;
+          ${t(lang, 'lcNextGuide')} &rarr;
         </button>
       ` : `
-        <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="nav" data-target="${returnTarget}">
-          Done &middot; ${returnLabel}
+        <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="pick-resource-chapter" data-topic="glossary">
+          ${t(lang, 'lcDoneBtn')} &middot; ${t(lang, 'lcAllGuidesBtn')}
         </button>
       `}
     </div>

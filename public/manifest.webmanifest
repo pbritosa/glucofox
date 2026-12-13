@@ -1,7 +1,7 @@
 {
   "name": "GlucoFox",
   "short_name": "GlucoFox",
-  "description": "Open-source Fat-Protein & CGM-Trend Split Bolus Calculator (#WeAreNotWaiting)",
+  "description": "Open-source Fat-Protein & CGM-Trend Split Bolus Calculator",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

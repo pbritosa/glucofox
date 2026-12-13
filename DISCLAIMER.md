@@ -1,4 +1,4 @@
-# Clinical & Regulatory Disclaimer (`#WeAreNotWaiting`)
+# Clinical & Regulatory Disclaimer
 
 > **IMPORTANT — READ BEFORE USING OR DEPLOYING GLUCOFOX**
 
@@ -8,7 +8,7 @@
 - GlucoFox is **not** a substitute for professional medical advice, clinical judgment, or the approved bolus calculator built into an FDA/CE-cleared insulin pump or connected smart pen.
 
 ## 2. User Assumption of Risk & Blank-Slate Policy
-Following the safety tenets of the **`#WeAreNotWaiting`** open-source diabetes community:
+Following open-source diabetes safety best practices:
 1. **Zero Pre-Filled Ratios:** GlucoFox intentionally ships with **blank** Insulin-to-Carb Ratios (`ICR`), Correction Factors (`ISF`), Target Glucose, Correct-Above thresholds, and Max Single Bolus limits. Every person's insulin sensitivity differs dramatically.
 2. **Mandatory Verification:** You must obtain your personal ratios and maximum bolus limits from your licensed endocrinologist or Certified Diabetes Care and Education Specialist (CDCES), double-check that your selected blood-glucose unit (**`mg/dL`** vs. **`mmol/L`**) matches your meter/CGM, and verify calculations via the built-in **"See bolus calculations"** transparency breakdown.
 3. **Clinical Situations Requiring Extra Caution:**

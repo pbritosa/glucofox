@@ -1,5 +1,5 @@
 /**
- * GlucoFox Open-Source Bolus Calculation Engine (#WeAreNotWaiting)
+ * GlucoFox Open-Source Bolus Calculation Engine
  * License: GNU AGPLv3 (see LICENSE & DISCLAIMER.md)
  *
  * Implements:
@@ -149,7 +149,7 @@ export function formatSignedPct(pct) {
 
 /**
  * Blank-slate template for new users — intentionally contains NO pre-filled
- * ICR, ISF, Target, Correct Above, or Max Bolus values (#WeAreNotWaiting safety tenet).
+ * ICR, ISF, Target, Correct Above, or Max Bolus values.
  */
 export function createBlankProfile(bgUnit = 'mgdl') {
   const u = getUnitConfig(bgUnit);

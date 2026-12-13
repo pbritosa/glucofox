@@ -39,24 +39,29 @@ import {
   renderReadMeSummaryCardHtml,
   renderResourcesLibraryViewHtml
 } from './resources.js';
+import {
+  LANGUAGE_OPTIONS,
+  detectInitialLanguage,
+  t
+} from './i18n.js';
 
 const initialProfile = loadLocalProfile();
-
-const SETUP_STEPS = [
-  { num: 1, nodeWord: 'Intro', shortLabel: '1. Overview', title: 'Overview & Sync' },
-  { num: 2, nodeWord: 'Device', shortLabel: '2. Device & Cap', title: 'Device, Units & Cap' },
-  { num: 3, nodeWord: 'Ratios', shortLabel: '3. Ratios', title: 'Time-of-Day Ratios' },
-  { num: 4, nodeWord: 'FPU', shortLabel: '4. Fat-Protein', title: 'Fat-Protein (FPU)' },
-  { num: 5, nodeWord: 'CGM', shortLabel: '5. CGM Arrows', title: 'CGM Directions' },
-  { num: 6, nodeWord: 'Modes', shortLabel: '6. Sensitivity', title: 'Sensitivity Modes' }
-];
+const initialUnlocked = Boolean(
+  initialProfile.consentAccepted &&
+  initialProfile.setupCompleted &&
+  validateClinicalProfile(initialProfile).valid
+);
 
 const state = {
+  lang: detectInitialLanguage(),
   view: 'calc', // 'calc' | 'resources' | 'settings'
   setupStep: 1, // 1..6 single-page step in Onboarding & Settings
-  resourceTopic: 'overview', // 'overview' | 'fpu' | 'cgm' | 'sensitivity' | 'pumps-pens' | 'references'
+  completedSteps: initialUnlocked ? [1, 2, 3, 4, 5, 6] : [],
+  resourceTopic: 'glossary', // 'glossary' | 'fpu' | 'overview' | 'cgm' | 'sensitivity' | 'pumps-pens' | 'references'
   resourceReturnView: 'calc', // 'calc' | 'settings'
   theme: localStorage.getItem('glucofox_theme') || 'auto',
+  fontSize: localStorage.getItem('glucofox_fontsize') || 'std', // 'std' | 'lg' | 'xl'
+  highContrast: localStorage.getItem('glucofox_contrast') === 'high',
   settings: initialProfile,
   driveUser: getSavedDriveUserMeta(),
   showClientIdEditor: false,
@@ -76,14 +81,30 @@ const state = {
   }
 };
 
-function applyTheme() {
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const useDark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
-  document.documentElement.classList.toggle('dark', useDark);
+function getSetupSteps(lang) {
+  return [
+    { num: 1, nodeWord: t(lang, 'stepWord1'), title: t(lang, 'stepTitle1') },
+    { num: 2, nodeWord: t(lang, 'stepWord2'), title: t(lang, 'stepTitle2') },
+    { num: 3, nodeWord: t(lang, 'stepWord3'), title: t(lang, 'stepTitle3') },
+    { num: 4, nodeWord: t(lang, 'stepWord4'), title: t(lang, 'stepTitle4') },
+    { num: 5, nodeWord: t(lang, 'stepWord5'), title: t(lang, 'stepTitle5') },
+    { num: 6, nodeWord: t(lang, 'stepWord6'), title: t(lang, 'stepTitle6') }
+  ];
 }
 
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-applyTheme();
+function applyDisplayAndAccessibility() {
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const useDark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
+  const rootEl = document.documentElement;
+  rootEl.lang = state.lang;
+  rootEl.classList.toggle('dark', useDark);
+  rootEl.classList.toggle('font-lg', state.fontSize === 'lg');
+  rootEl.classList.toggle('font-xl', state.fontSize === 'xl');
+  rootEl.classList.toggle('high-contrast', Boolean(state.highContrast));
+}
+
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyDisplayAndAccessibility);
+applyDisplayAndAccessibility();
 
 let toastTimer = null;
 let toastMsg = '';
@@ -104,6 +125,32 @@ function escapeHtml(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function markStepComplete(stepNum) {
+  if (!state.completedSteps.includes(stepNum)) {
+    state.completedSteps.push(stepNum);
+  }
+}
+
+function isStepCompleted(stepNum, s) {
+  if (stepNum === 2) return isStep2Valid(s) && state.completedSteps.includes(2);
+  if (stepNum === 3) return isStep3Valid(s) && state.completedSteps.includes(3);
+  return state.completedSteps.includes(stepNum);
+}
+
+function renderLanguagePillHtml() {
+  const cur = LANGUAGE_OPTIONS.find(l => l.id === state.lang) || LANGUAGE_OPTIONS[0];
+  return `
+    <div class="lang-pill-wrap" title="Language">
+      <span class="lang-pill-visual">🌐 ${cur.short} &#9662;</span>
+      <select class="lang-native-select" data-role="lang-picker" aria-label="Language">
+        ${LANGUAGE_OPTIONS.map(opt => `
+          <option value="${opt.id}" ${opt.id === state.lang ? 'selected' : ''}>${opt.label}</option>
+        `).join('')}
+      </select>
+    </div>
+  `;
 }
 
 function renderToastLayer() {
@@ -158,10 +205,11 @@ function isStep3Valid(s) {
 
 function formatTrendPillState(res) {
   const uLbl = res.unitConfig.label;
+  const steadyWord = t(state.lang, 'trendFlat');
   if (!res.cgmEnabled || res.trend === 'flat') {
     return {
       cls: 'trend-proj-pill',
-      text: res.bg > 0 ? `→ Steady (${formatBgNumber(res.bg, res.bgUnit)} ${uLbl})` : '→ Steady (0 shift)'
+      text: res.bg > 0 ? `→ ${steadyWord} (${formatBgNumber(res.bg, res.bgUnit)} ${uLbl})` : `→ ${steadyWord} (0)`
     };
   }
   const signDelta = res.trendDelta > 0 ? `+${formatBgNumber(res.trendDelta, res.bgUnit)}` : `${formatBgNumber(res.trendDelta, res.bgUnit)}`;
@@ -176,7 +224,7 @@ function formatTrendPillState(res) {
       : 'trend-proj-pill';
   const text =
     res.bg > 0
-      ? `${res.trendArrow} 30m proj ${formatBgNumber(res.projectedBg, res.bgUnit)} ${uLbl} (${signU} U)`
+      ? `${res.trendArrow} 30m: ${formatBgNumber(res.projectedBg, res.bgUnit)} ${uLbl} (${signU} U)`
       : `${res.trendArrow} ${signDelta} ${uLbl} (${signU} U)`;
   return { cls, text };
 }
@@ -211,7 +259,7 @@ function updateHeaderSlotBadgeInPlace() {
   }
   const syncBtn = document.getElementById('btn-sync-clock');
   if (syncBtn) {
-    syncBtn.innerHTML = `${ICONS.refresh} Sync Time (${escapeHtml(formatSlotCompactRange(res.slot, state.settings.slots.length))})`;
+    syncBtn.innerHTML = `${ICONS.refresh} ${escapeHtml(t(state.lang, 'syncTimeBtn'))} (${escapeHtml(formatSlotCompactRange(res.slot, state.settings.slots.length))})`;
   }
   document.querySelectorAll('[data-action="pick-slot"]').forEach(btn => {
     const s = state.settings.slots.find(x => x.id === btn.dataset.slot);
@@ -230,15 +278,15 @@ function getStatusPillHtml(res) {
     const lowStr = formatBgNumber(res.unitConfig.lowBg, res.bgUnit);
     return res.bg > 0 && res.bg < res.unitConfig.lowBg
       ? `<span class="badge badge-rose">⚠️ Low BG &lt; ${lowStr}</span>`
-      : `<span class="badge badge-rose">⚠️ Dropping &lt; ${lowStr}</span>`;
+      : `<span class="badge badge-rose">⚠️ &lt; ${lowStr}</span>`;
   }
   if (res.isCappedByMaxBolus) {
-    return `<span class="badge badge-rose">🛑 Capped at ${res.maxBolusU} U</span>`;
+    return `<span class="badge badge-rose">🛑 Max ${res.maxBolusU} U</span>`;
   }
   if (res.shouldExtend && res.extU > 0) {
-    return `<span class="badge badge-orange">⚡ Dual FPU Split</span>`;
+    return `<span class="badge badge-orange">⚡ FPU Split</span>`;
   }
-  return `<span class="badge badge-green">✓ Ready</span>`;
+  return `<span class="badge badge-green">${escapeHtml(t(state.lang, 'readyBadge'))}</span>`;
 }
 
 function getCorrSummaryStr(res) {
@@ -248,49 +296,114 @@ function getCorrSummaryStr(res) {
   return ' · 0 Corr';
 }
 
-// Stage 1: #WeAreNotWaiting Informed-Use & Zero-Custody Privacy Gate
+function renderAccessibilityCardHtml(compact = false) {
+  const lang = state.lang;
+  return `
+    <div class="card" style="${compact ? 'padding:13px 14px; text-align:left; margin-bottom:12px;' : ''}">
+      <div class="card-title" style="margin-bottom:4px; font-size:calc(14.5px * var(--font-scale, 1));">
+        ♿ ${escapeHtml(t(lang, 'a11yTitle'))}
+      </div>
+      <p style="font-size:calc(11.5px * var(--font-scale, 1)); color:var(--text-secondary); margin:0 0 9px; line-height:1.4;">
+        ${escapeHtml(t(lang, 'a11ySub'))}
+      </p>
+
+      <label class="param-field-lbl">${escapeHtml(t(lang, 'textSizeLbl'))}</label>
+      <div class="pill-strip" style="margin-bottom:8px;">
+        <button type="button" class="pill-btn ${state.fontSize === 'std' ? 'selected' : ''}" data-action="set-fontsize" data-size="std">A &middot; ${escapeHtml(t(lang, 'sizeStd'))}</button>
+        <button type="button" class="pill-btn ${state.fontSize === 'lg' ? 'selected' : ''}" data-action="set-fontsize" data-size="lg">A+ &middot; ${escapeHtml(t(lang, 'sizeLg'))}</button>
+        <button type="button" class="pill-btn ${state.fontSize === 'xl' ? 'selected' : ''}" data-action="set-fontsize" data-size="xl">A++ &middot; ${escapeHtml(t(lang, 'sizeXl'))}</button>
+      </div>
+
+      <label class="consent-box" style="margin-bottom:0; padding:9px 11px;">
+        <input id="chk-high-contrast" type="checkbox" ${state.highContrast ? 'checked' : ''} data-action="toggle-contrast" />
+        <span style="font-weight:700;">${escapeHtml(t(lang, 'highContrastLbl'))}</span>
+      </label>
+    </div>
+  `;
+}
+
+// Stage 1: Simple, Friendly, Plain-Language Welcome Screen + Expandable Legalese + Language & Accessibility
 function renderConsentGateView() {
+  const lang = state.lang;
   const hasClientId = Boolean(getEffectiveGoogleClientId());
+
   return `
     <div class="app-shell onboarding-shell">
-      <div class="card" style="text-align:center; padding:24px 18px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span class="badge badge-green">${escapeHtml(t(lang, 'privateBadge'))}</span>
+        ${renderLanguagePillHtml()}
+      </div>
+
+      <div class="card" style="text-align:center; padding:22px 17px;">
         <img src="./icon-192.png" alt="GlucoFox Icon" class="hero-fox-img" />
-        <span class="badge badge-blue" style="margin-bottom:8px;">#WeAreNotWaiting &middot; Open Source (AGPLv3)</span>
-        <h1 style="margin:0; font-size:24px; font-weight:800; letter-spacing:-0.025em;">Welcome to GlucoFox</h1>
-        <p style="color:var(--text-secondary); font-size:13.5px; margin:8px 0 16px; line-height:1.45;">
-          Transparent Fat-Protein (Warsaw / Katie Bartel FPU) &amp; CGM-Trend Split Bolus Calculator with Zero-Custody storage.
+        <span class="badge badge-blue" style="margin-bottom:8px;">${escapeHtml(t(lang, 'welcomeBadge'))}</span>
+        <h1 style="margin:0; font-size:calc(23px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.025em;">
+          ${escapeHtml(t(lang, 'welcomeTitle'))}
+        </h1>
+        <p style="color:var(--text-secondary); font-size:calc(13px * var(--font-scale, 1)); margin:8px 0 14px; line-height:1.48;">
+          ${escapeHtml(t(lang, 'welcomeGoal'))}
         </p>
+
+        <div class="simple-info-tile">
+          <div class="simple-info-title">🔒 ${escapeHtml(t(lang, 'simplePointPrivacyTitle'))}</div>
+          <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointPrivacyBody'))}</div>
+        </div>
+
+        <div class="simple-info-tile" style="margin-bottom:12px;">
+          <div class="simple-info-title">⚕️ ${escapeHtml(t(lang, 'simplePointMedicalTitle'))}</div>
+          <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointMedicalBody'))}</div>
+        </div>
 
         <label class="consent-box">
           <input id="chk-consent-1" type="checkbox" ${state.consentCheck1 ? 'checked' : ''} />
-          <span><b>Not a Regulated Medical Device:</b> I understand GlucoFox is free, open-source educational software (not FDA-cleared or CE-marked) and does not replace medical advice or my cleared pump calculator. I will verify all ratios and doses with my healthcare team.</span>
+          <span>${escapeHtml(t(lang, 'consentChk1'))}</span>
         </label>
 
         <label class="consent-box">
           <input id="chk-consent-2" type="checkbox" ${state.consentCheck2 ? 'checked' : ''} />
-          <span><b>Zero-Custody Privacy &amp; Personal Responsibility:</b> I understand GlucoFox runs locally in my browser with zero central patient database or analytics, and that I must enter my own prescribed ratios and Max Single Bolus safety cap.</span>
+          <span>${escapeHtml(t(lang, 'consentChk2'))}</span>
         </label>
 
-        <button id="btn-accept-consent" type="button" class="btn-primary-blue" style="margin-top:6px;" ${state.consentCheck1 && state.consentCheck2 ? '' : 'disabled'} data-action="accept-consent">
-          Continue to Personal Setup
+        <details class="legal-details-accordion">
+          <summary>
+            <span>${escapeHtml(t(lang, 'legalDetailsSummary'))}</span>
+            <span>&#9662;</span>
+          </summary>
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
+            <div>${escapeHtml(t(lang, 'legalDetailsBody1'))}</div>
+            <div>${escapeHtml(t(lang, 'legalDetailsBody2'))}</div>
+            <div style="display:flex; gap:12px; margin-top:3px;">
+              <a href="./disclaimer.html" target="_blank" rel="noopener noreferrer" style="color:var(--blue); font-weight:700;">${escapeHtml(t(lang, 'fullDisclaimerLink'))} &nearr;</a>
+              <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--blue); font-weight:700;">${escapeHtml(t(lang, 'fullPrivacyLink'))} &nearr;</a>
+            </div>
+          </div>
+        </details>
+
+        <button id="btn-accept-consent" type="button" class="btn-primary-blue" ${state.consentCheck1 && state.consentCheck2 ? '' : 'disabled'} data-action="accept-consent">
+          ${escapeHtml(t(lang, 'continueSetupBtn'))}
         </button>
 
-        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
-          <span style="font-size:12px; color:var(--text-secondary); font-weight:600;">Already set up GlucoFox on another device?</span>
+        <div style="margin-top:15px; padding-top:13px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
+          <span style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); font-weight:600;">
+            ${escapeHtml(t(lang, 'alreadySetupLbl'))}
+          </span>
           <div style="display:grid; grid-template-columns:${hasClientId ? '1fr 1fr' : '1fr'}; gap:8px;">
             ${hasClientId ? `
-              <button type="button" class="btn-ghost" data-action="connect-drive">${ICONS.google} Restore from Drive</button>
+              <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="connect-drive">${ICONS.google} ${escapeHtml(t(lang, 'restoreDriveBtn'))}</button>
             ` : ''}
-            <button type="button" class="btn-ghost" data-action="trigger-import-json">📂 Import Backup JSON</button>
+            <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">${escapeHtml(t(lang, 'importJsonBtn'))}</button>
           </div>
           <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
         </div>
       </div>
+
+      ${renderAccessibilityCardHtml(true)}
     </div>
   `;
 }
 
 function renderTopHeaderAndMenu(isOnboardingSetup = false) {
+  const lang = state.lang;
   const u = getUnitConfig(state.settings.bgUnit);
   const driveConnected = hasActiveDriveToken() && state.driveUser;
 
@@ -299,12 +412,13 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
       <div class="top-bar">
         <div class="brand">
           <img src="./icon-192.png" alt="GlucoFox" class="brand-fox-img" />
-          <span class="brand-title">${state.view === 'resources' ? 'Learning Center' : 'GlucoFox Setup'}</span>
+          <span class="brand-title">GlucoFox</span>
         </div>
         <div class="nav-actions">
+          ${renderLanguagePillHtml()}
           ${state.view !== 'resources' ? `
-            <button type="button" class="btn-ghost" style="padding:7px 11px; font-size:12px; color:var(--orange); border-color:rgba(249,115,22,0.3);" data-action="open-resources" data-topic="fpu">
-              🎬 Learning Center
+            <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px; color:var(--orange); border-color:rgba(249,115,22,0.35);" data-action="open-resources" data-topic="glossary">
+              ${escapeHtml(t(lang, 'learningBtn'))}
             </button>
           ` : ''}
         </div>
@@ -320,32 +434,32 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
         <span class="badge badge-blue" style="font-size:11px; padding:2px 8px;">${u.label}</span>
       </div>
       <div class="nav-actions">
+        ${renderLanguagePillHtml()}
         ${state.driveUser ? `
-          <button type="button" class="icon-circle-btn" data-action="open-settings-step" data-step="1" title="${driveConnected ? 'Google Drive Synced' : 'Settings & Sync'}">
+          <button type="button" class="icon-circle-btn" data-action="open-settings-step" data-step="1" title="${driveConnected ? t(lang, 'storageSyncedBadge') : t(lang, 'navSettings')}">
             ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" alt="Profile" class="avatar-img" referrerpolicy="no-referrer" />` : '🦊'}
           </button>
-        ` : `
-          <span class="badge badge-green" style="font-size:11px; padding:3px 9px;">Zero-Custody</span>
-        `}
+        ` : ''}
       </div>
     </div>
 
     <!-- Primary 3-Tab Main App Menu -->
     <nav class="main-menu-strip" aria-label="Main navigation">
       <button type="button" class="menu-tab-btn ${state.view === 'calc' ? 'active' : ''}" data-action="nav" data-target="calc">
-        ${ICONS.calc} Calculator
+        ${ICONS.calc} ${escapeHtml(t(lang, 'navCalc'))}
       </button>
       <button type="button" class="menu-tab-btn ${state.view === 'resources' ? 'active' : ''}" data-action="nav" data-target="resources">
-        ${ICONS.book} Resources
+        ${ICONS.book} ${escapeHtml(t(lang, 'navResources'))}
       </button>
       <button type="button" class="menu-tab-btn ${state.view === 'settings' ? 'active' : ''}" data-action="nav" data-target="settings">
-        ${ICONS.settings} Settings
+        ${ICONS.settings} ${escapeHtml(t(lang, 'navSettings'))}
       </button>
     </nav>
   `;
 }
 
 function renderCalculatorView() {
+  const lang = state.lang;
   const s = state.settings;
   const res = calculateBolus(state.inputs, s);
   const u = res.unitConfig;
@@ -363,11 +477,24 @@ function renderCalculatorView() {
     Array.isArray(s.sensitivityModes) &&
     s.sensitivityModes.length > 0;
 
+  const trendShortMap = {
+    down_fast: t(lang, 'trendDownFast'),
+    down: t(lang, 'trendDown'),
+    flat: t(lang, 'trendFlat'),
+    up: t(lang, 'trendUp'),
+    up_fast: t(lang, 'trendUpFast')
+  };
+
   return `
-    <!-- Input Card -->
-    <div class="card">
+    <!-- ===================================================== -->
+    <!-- TOP SECTION: 1. INPUTS                                -->
+    <!-- ===================================================== -->
+    <div class="card calc-input-card">
       <div class="card-header-row">
-        <span class="card-title">Your meal</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="io-stage-pill io-stage-input">${escapeHtml(t(lang, 'inputsTag'))}</span>
+          <span class="card-title">${escapeHtml(t(lang, 'inputsTitle'))}</span>
+        </div>
         <span id="calc-header-badge" class="badge badge-blue">ICR 1:${res.slot.icr} · ISF ${res.slot.isf}</span>
       </div>
 
@@ -388,7 +515,7 @@ function renderCalculatorView() {
         <div class="input-well" data-focus-input="in-bg">
           <div class="macro-badge-icon" style="background:var(--rose-soft); color:var(--rose);">🩸</div>
           <div class="well-body">
-            <span class="well-label">Blood Glucose</span>
+            <span class="well-label">${escapeHtml(t(lang, 'bgLabel'))}</span>
             <div class="well-input-wrap">
               <input id="in-bg" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="${formatBgNumber(res.slot.target, res.bgUnit)}" value="${escapeHtml(state.inputs.bg)}" />
               <span class="well-unit">${u.label}</span>
@@ -398,7 +525,7 @@ function renderCalculatorView() {
         <div class="input-well" data-focus-input="in-iob">
           <div class="macro-badge-icon" style="background:var(--indigo-soft); color:var(--indigo);">⏳</div>
           <div class="well-body">
-            <span class="well-label">Corr IOB</span>
+            <span class="well-label">${escapeHtml(t(lang, 'iobLabel'))}</span>
             <div class="well-input-wrap">
               <input id="in-iob" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.iob)}" />
               <span class="well-unit">U</span>
@@ -414,14 +541,14 @@ function renderCalculatorView() {
       <!-- Optional 5-Arrow CGM Trend Selector -->
       ${s.cgmEnabled !== false ? `
         <div class="trend-header-row">
-          <span>CGM trend arrow</span>
+          <span>${escapeHtml(t(lang, 'cgmLabel'))}</span>
           <span id="trend-proj-label" class="${trendPill.cls}">${escapeHtml(trendPill.text)}</span>
         </div>
         <div class="trend-strip">
-          ${TREND_OPTIONS.map(t => `
-            <button type="button" class="trend-btn ${state.inputs.trend === t.id ? 'selected' : ''}" data-action="pick-trend" data-trend="${t.id}" title="${escapeHtml(t.fullLabel)}">
-              <span class="trend-arrow-glyph">${t.arrow}</span>
-              <span class="trend-sub-lbl">${escapeHtml(t.shortLabel)}</span>
+          ${TREND_OPTIONS.map(tr => `
+            <button type="button" class="trend-btn ${state.inputs.trend === tr.id ? 'selected' : ''}" data-action="pick-trend" data-trend="${tr.id}" title="${escapeHtml(tr.fullLabel)}">
+              <span class="trend-arrow-glyph">${tr.arrow}</span>
+              <span class="trend-sub-lbl">${escapeHtml(trendShortMap[tr.id] || tr.shortLabel)}</span>
             </button>
           `).join('')}
         </div>
@@ -434,7 +561,7 @@ function renderCalculatorView() {
       <div class="input-well" data-focus-input="in-carbs">
         <div class="macro-badge-icon" style="background:var(--blue-soft); color:var(--blue);">🌾</div>
         <div class="well-body">
-          <span class="well-label">Carbohydrates (Total)</span>
+          <span class="well-label">${escapeHtml(t(lang, 'carbsLabel'))}</span>
           <div class="well-input-wrap">
             <input id="in-carbs" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.carbs)}" />
             <span class="well-unit">g</span>
@@ -447,7 +574,7 @@ function renderCalculatorView() {
         <div class="input-well" data-focus-input="in-fat">
           <div class="macro-badge-icon" style="background:var(--amber-soft); color:var(--amber);">🥑</div>
           <div class="well-body">
-            <span class="well-label">Fats</span>
+            <span class="well-label">${escapeHtml(t(lang, 'fatsLabel'))}</span>
             <div class="well-input-wrap">
               <input id="in-fat" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.fat)}" />
               <span class="well-unit">g</span>
@@ -458,7 +585,7 @@ function renderCalculatorView() {
         <div class="input-well" data-focus-input="in-protein">
           <div class="macro-badge-icon" style="background:var(--green-soft); color:var(--green);">🥩</div>
           <div class="well-body">
-            <span class="well-label">Proteins</span>
+            <span class="well-label">${escapeHtml(t(lang, 'proteinsLabel'))}</span>
             <div class="well-input-wrap">
               <input id="in-protein" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.protein)}" />
               <span class="well-unit">g</span>
@@ -469,10 +596,10 @@ function renderCalculatorView() {
 
       <!-- Optional Flexible Sensitivity & Activity Modes Strip -->
       ${showSensitivityBar ? `
-        <div class="smart-entry-label">Sensitivity / activity mode</div>
+        <div class="smart-entry-label">${escapeHtml(t(lang, 'sensLabel'))}</div>
         <div class="pill-strip-dynamic" style="margin-bottom:0;">
           <button type="button" class="pill-btn ${res.activity === 'none' ? 'selected' : ''}" data-action="pick-act" data-act="none">
-            Rest<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">0%</span>
+            ${escapeHtml(t(lang, 'restLabel'))}<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">0%</span>
           </button>
           ${s.sensitivityModes.map(m => `
             <button type="button" class="pill-btn ${m.adjustmentPct > 0 ? 'is-increase' : ''} ${res.activity === m.id ? 'selected' : ''}" data-action="pick-act" data-act="${escapeHtml(m.id)}">
@@ -483,28 +610,34 @@ function renderCalculatorView() {
       ` : ''}
     </div>
 
-    <!-- Clear & Sync Time Action Row -->
+    <!-- ===================================================== -->
+    <!-- INPUT -> OUTPUT FLOW BAR                              -->
+    <!-- ===================================================== -->
     <div class="action-bar-row">
-      <button type="button" class="btn-ghost" data-action="clear-inputs">${ICONS.trash} Clear</button>
+      <button type="button" class="btn-ghost" data-action="clear-inputs">${ICONS.trash} ${escapeHtml(t(lang, 'clearBtn'))}</button>
+      <span class="io-flow-connector">${escapeHtml(t(lang, 'outputsConnector'))}</span>
       ${slotCount > 1 ? `
-        <button id="btn-sync-clock" type="button" class="btn-recalc" data-action="sync-clock">${ICONS.refresh} Sync Time (${escapeHtml(formatSlotCompactRange(res.slot, slotCount))})</button>
-      ` : `<span style="font-size:12px; color:var(--text-secondary); font-weight:600;">Step: ${res.stepU} U &middot; Cap: ${res.maxBolusU} U</span>`}
+        <button id="btn-sync-clock" type="button" class="btn-recalc" style="padding:8px 11px; font-size:12px;" data-action="sync-clock">${ICONS.refresh} ${escapeHtml(formatSlotCompactRange(res.slot, slotCount))}</button>
+      ` : `<span style="font-size:11.5px; color:var(--text-secondary); font-weight:700;">Max ${res.maxBolusU} U</span>`}
     </div>
 
-    <!-- Result Summary & Blue/Orange Split Card -->
+    <!-- ===================================================== -->
+    <!-- BOTTOM SECTION: 2. OUTPUT (RECOMMENDED BOLUS)         -->
+    <!-- ===================================================== -->
     <div id="result-card-container">
       ${renderResultCardInner(res, corrStr, statusPill, ticks)}
     </div>
 
     <!-- Bottom CTA: Step-by-Step Bolus Calculations Modal -->
-    <button type="button" class="btn-see-calc" data-action="open-calc-details">${ICONS.formula} See bolus calculations</button>
+    <button type="button" class="btn-see-calc" data-action="open-calc-details">${ICONS.formula} ${escapeHtml(t(lang, 'seeCalcBtn'))}</button>
   `;
 }
 
 function renderResultCardInner(res, corrStr, statusPill, ticks) {
+  const lang = state.lang;
   const u = res.unitConfig;
   const fpuSubStr = res.fpuEnabled
-    ? ` (${res.fpus.toFixed(2)} FPUs${res.shouldExtend ? ` &rarr; +${res.scaledFpuCarbs}g @ ${Math.round(state.settings.fpuScale * 100)}%` : ' · Normal'})`
+    ? ` (${res.fpus.toFixed(2)} FPUs${res.shouldExtend ? ` &rarr; +${res.scaledFpuCarbs}g @ ${Math.round(state.settings.fpuScale * 100)}%` : ` · ${escapeHtml(t(lang, 'normalLbl'))}`})`
     : '';
   const actSubStr = res.activeAdjustmentPct !== 0 ? ` · ${escapeHtml(res.activeModeLabel)} ${formatSignedPct(res.activeAdjustmentPct)}` : '';
   const targetFooter = res.usesSeparateCorrectAbove
@@ -512,9 +645,12 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
     : `Target ${formatBgNumber(res.slot.target, res.bgUnit)} ${u.label}`;
 
   return `
-    <div class="card">
+    <div class="card calc-output-card">
       <div class="card-header-row">
-        <span class="section-caps">RECOMMENDED BOLUS (${res.stepU} U STEP)</span>
+        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+          <span class="io-stage-pill io-stage-output">${escapeHtml(t(lang, 'outputsTag'))}</span>
+          <span class="section-caps">${escapeHtml(t(lang, 'recBolusCaps', { step: res.stepU }))}</span>
+        </div>
         ${statusPill}
       </div>
 
@@ -529,27 +665,27 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
         <span class="hero-bolus-unit">U</span>
       </div>
       <div class="hero-sub">
-        Effective carbs: <b>${res.effectiveCarbs} g</b>${fpuSubStr}${actSubStr}${corrStr}
+        ${escapeHtml(t(lang, 'effCarbsLbl'))}: <b>${res.effectiveCarbs} g</b>${fpuSubStr}${actSubStr}${corrStr}
       </div>
 
       <div class="split-section">
         <div class="split-legend-row">
-          <span><span class="legend-dot" style="background:var(--blue);"></span>Immediate · ${res.nowU.toFixed(2)} U</span>
-          <span><span class="legend-dot" style="background:var(--orange-bar);"></span>Extended · ${res.extU.toFixed(2)} U ${res.extendHours > 0 ? `(${res.durationLabel})` : ''}</span>
+          <span><span class="legend-dot" style="background:var(--blue);"></span>${escapeHtml(t(lang, 'immediateLbl'))} · ${res.nowU.toFixed(2)} U</span>
+          <span><span class="legend-dot" style="background:var(--orange-bar);"></span>${escapeHtml(t(lang, 'extendedLbl'))} · ${res.extU.toFixed(2)} U ${res.extendHours > 0 ? `(${res.durationLabel})` : ''}</span>
         </div>
 
         <div class="split-bar-track">
           ${res.totalBolusU <= 0 ? `
-            <div class="split-bar-empty">0.00 U &middot; Enter meal or BG above</div>
+            <div class="split-bar-empty">${escapeHtml(t(lang, 'emptyBarHint'))}</div>
           ` : `
             ${res.nowPct > 0 ? `
               <div class="split-seg-now" style="width:${res.extPct > 0 ? Math.max(res.nowPct, 16) : 100}%;">
-                ${res.extPct === 0 ? '100% Immediate' : res.nowPct > 12 ? `${res.nowPct}%` : ''}
+                ${res.extPct === 0 ? `100% ${escapeHtml(t(lang, 'immediateLbl'))}` : res.nowPct > 12 ? `${res.nowPct}%` : ''}
               </div>
             ` : ''}
             ${res.extPct > 0 ? `
               <div class="split-seg-ext" style="width:${res.nowPct > 0 ? Math.max(res.extPct, 16) : 100}%;">
-                ${res.nowPct === 0 ? '100% Extended' : `${res.extPct}%`}
+                ${res.nowPct === 0 ? `100% ${escapeHtml(t(lang, 'extendedLbl'))}` : `${res.extPct}%`}
               </div>
             ` : ''}
           `}
@@ -560,28 +696,28 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
 
       <div class="three-col-grid">
         <div>
-          <div class="section-caps">ABSORPTION</div>
-          <div class="stat-val">${res.extendHours > 0 ? (res.fpus >= 4 ? `${res.extendHours}–8 h` : `${res.extendHours.toFixed(1)} h`) : 'Normal'}</div>
+          <div class="section-caps">${escapeHtml(t(lang, 'absorptionCaps'))}</div>
+          <div class="stat-val">${res.extendHours > 0 ? (res.fpus >= 4 ? `${res.extendHours}–8 h` : `${res.extendHours.toFixed(1)} h`) : escapeHtml(t(lang, 'normalLbl'))}</div>
           <div class="stat-sub">${res.fpuEnabled ? `${res.fpKcal} FP kcal` : 'FPU Off'}</div>
         </div>
         <div>
-          <div class="section-caps">IMMEDIATE</div>
+          <div class="section-caps">${escapeHtml(t(lang, 'immediateCaps'))}</div>
           <div class="stat-val" style="color:var(--blue);">${res.nowU.toFixed(2)} U</div>
-          <div class="stat-sub">${res.totalBolusU > 0 ? res.nowPct : 0}% split</div>
+          <div class="stat-sub">${res.totalBolusU > 0 ? res.nowPct : 0}% ${escapeHtml(t(lang, 'splitWord'))}</div>
         </div>
         <div>
-          <div class="section-caps">EXTENDED</div>
+          <div class="section-caps">${escapeHtml(t(lang, 'extendedCaps'))}</div>
           <div class="stat-val" style="color:var(--orange);">${res.extU.toFixed(2)} U</div>
-          <div class="stat-sub">${res.totalBolusU > 0 ? res.extPct : 0}% split</div>
+          <div class="stat-sub">${res.totalBolusU > 0 ? res.extPct : 0}% ${escapeHtml(t(lang, 'splitWord'))}</div>
         </div>
       </div>
 
       <div class="prebolus-banner">
-        <span>⏱ Pre-bolus timing</span>
+        <span>${escapeHtml(t(lang, 'prebolusLbl'))}</span>
         <span style="color:${res.statusKind === 'low' ? 'var(--rose)' : 'var(--blue)'};">${escapeHtml(res.preBolusNote)}</span>
       </div>
 
-      <div class="disclaimer">Open-source educational tool (#WeAreNotWaiting) · ${targetFooter}</div>
+      <div class="disclaimer">GlucoFox (Open Source, AGPLv3) · ${targetFooter}</div>
     </div>
   `;
 }
@@ -687,6 +823,7 @@ function updateScheduleCheckInPlace() {
 }
 
 function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
+  const lang = state.lang;
   const s = state.settings;
   const u = getUnitConfig(s.bgUnit);
   const sepCa = usesSeparateCorrectAbove(s);
@@ -696,18 +833,18 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
 
   if (stepNum === 1) {
     return `
-      ${renderReadMeSummaryCardHtml()}
+      ${renderReadMeSummaryCardHtml(lang)}
 
-      <!-- Zero-Custody Sync & Backup Card -->
+      <!-- Plain-Language Storage & Optional Personal Google Drive Backup Card -->
       <div class="card">
         <div class="card-header-row" style="margin-bottom:8px;">
-          <span class="card-title">Zero-Custody Storage &amp; Sync</span>
+          <span class="card-title">🔒 ${escapeHtml(t(lang, 'storageTitle'))}</span>
           <span class="badge ${driveConnected ? 'badge-green' : 'badge-blue'}">
-            ${driveConnected ? 'Google Drive Synced' : 'On-Device Local'}
+            ${escapeHtml(driveConnected ? t(lang, 'storageSyncedBadge') : t(lang, 'storageLocalBadge'))}
           </span>
         </div>
-        <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
-          Your ratios stay on this device and optionally sync to your own hidden Google Drive <code>appDataFolder</code>. GlucoFox operates zero central servers.
+        <p style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
+          ${escapeHtml(t(lang, 'storageExplain'))}
         </p>
 
         ${state.driveUser ? `
@@ -721,20 +858,20 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
             </div>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="connect-drive">
-                ${driveConnected ? 'Sync Now' : 'Reconnect'}
+                ${escapeHtml(driveConnected ? t(lang, 'syncNowBtn') : t(lang, 'reconnectBtn'))}
               </button>
-              <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="disconnect-drive">Disconnect</button>
+              <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="disconnect-drive">${escapeHtml(t(lang, 'disconnectBtn'))}</button>
             </div>
           </div>
         ` : `
           <button type="button" class="btn-ghost" style="width:100%; margin-bottom:8px; color:var(--text-primary);" data-action="connect-drive">
-            ${ICONS.google} Sign in with Google &amp; Sync Personal Drive
+            ${ICONS.google} ${escapeHtml(t(lang, 'signInGoogleBtn'))}
           </button>
         `}
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="export-json">⬇️ Export JSON</button>
-          <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">📂 Import JSON</button>
+          <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="export-json">${escapeHtml(t(lang, 'exportJsonBtn'))}</button>
+          <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">${escapeHtml(t(lang, 'importJsonShortBtn'))}</button>
         </div>
         <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
 
@@ -753,17 +890,35 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
         ` : ''}
       </div>
 
-      <!-- Appearance at the Bottom of Step 1 -->
+      <!-- Display, Accessibility & Appearance at the Bottom of Step 1 -->
       <div class="card">
-        <div class="card-title" style="margin-bottom:10px;">Appearance</div>
-        <div class="pill-strip" style="margin-bottom:${isOnboardingSetup ? '0' : '12px'};">
-          <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
-          <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
-          <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
+        <div class="card-title" style="margin-bottom:4px;">♿ ${escapeHtml(t(lang, 'a11yTitle'))}</div>
+        <p style="font-size:calc(11.5px * var(--font-scale, 1)); color:var(--text-secondary); margin:0 0 10px; line-height:1.4;">
+          ${escapeHtml(t(lang, 'a11ySub'))}
+        </p>
+
+        <label class="param-field-lbl">${escapeHtml(t(lang, 'appearanceTitle'))}</label>
+        <div class="pill-strip">
+          <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">${escapeHtml(t(lang, 'themeAuto'))}</button>
+          <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">${escapeHtml(t(lang, 'themeLight'))}</button>
+          <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">${escapeHtml(t(lang, 'themeDark'))}</button>
         </div>
+
+        <label class="param-field-lbl">${escapeHtml(t(lang, 'textSizeLbl'))}</label>
+        <div class="pill-strip">
+          <button type="button" class="pill-btn ${state.fontSize === 'std' ? 'selected' : ''}" data-action="set-fontsize" data-size="std">A &middot; ${escapeHtml(t(lang, 'sizeStd'))}</button>
+          <button type="button" class="pill-btn ${state.fontSize === 'lg' ? 'selected' : ''}" data-action="set-fontsize" data-size="lg">A+ &middot; ${escapeHtml(t(lang, 'sizeLg'))}</button>
+          <button type="button" class="pill-btn ${state.fontSize === 'xl' ? 'selected' : ''}" data-action="set-fontsize" data-size="xl">A++ &middot; ${escapeHtml(t(lang, 'sizeXl'))}</button>
+        </div>
+
+        <label class="consent-box" style="margin-bottom:${isOnboardingSetup ? '0' : '12px'}; padding:9px 11px;">
+          <input type="checkbox" ${state.highContrast ? 'checked' : ''} data-action="toggle-contrast" />
+          <span style="font-weight:700;">${escapeHtml(t(lang, 'highContrastLbl'))}</span>
+        </label>
+
         ${!isOnboardingSetup ? `
           <div style="padding-top:12px; border-top:1px solid var(--border-subtle);">
-            <button type="button" class="btn-danger-ghost" data-action="open-confirm-erase">Erase All Data &amp; Reset GlucoFox</button>
+            <button type="button" class="btn-danger-ghost" data-action="open-confirm-erase">${escapeHtml(t(lang, 'eraseAllBtn'))}</button>
           </div>
         ` : ''}
       </div>
@@ -773,9 +928,9 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   if (stepNum === 2) {
     return `
       <div class="card param-section-card param-sec-blue" style="margin-top:0;">
-        <div class="section-eyebrow eyebrow-blue">STEP 2 OF 6 &middot; REQUIRED BASICS</div>
-        <div class="card-title" style="margin-bottom:6px;">Delivery Device, Units &amp; Safety Cap</div>
-        <p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
+        <div class="section-eyebrow eyebrow-blue">${escapeHtml(t(lang, 'stepOf6', { n: 2 }))}</div>
+        <div class="card-title" style="margin-bottom:6px;">${escapeHtml(t(lang, 'stepTitle2'))}</div>
+        <p style="font-size:calc(12.5px * var(--font-scale, 1)); color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
           Selecting your insulin delivery type tailors Step 3 so you only enter parameters your pump or pen actually uses.
         </p>
 
@@ -784,8 +939,8 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
           ${EQUIPMENT_OPTIONS.map(eq => `
             <button type="button" class="equip-option-btn ${s.equipmentType === eq.id ? 'selected' : ''}" data-action="set-equipment" data-equip="${eq.id}">
               <div>
-                <div style="font-size:13.5px; font-weight:700;">${escapeHtml(eq.label)}</div>
-                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:1px;">${escapeHtml(eq.sub)}</div>
+                <div style="font-size:calc(13.5px * var(--font-scale, 1)); font-weight:700;">${escapeHtml(eq.label)}</div>
+                <div style="font-size:calc(11.5px * var(--font-scale, 1)); color:var(--text-secondary); margin-top:1px;">${escapeHtml(eq.sub)}</div>
               </div>
               <span class="equip-radio-dot"></span>
             </button>
@@ -808,10 +963,10 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
         </div>
 
         <div style="background:var(--rose-soft); border:1px solid rgba(244, 63, 94, 0.25); padding:12px 13px; border-radius:13px; margin-top:10px;">
-          <label for="set-maxBolus" style="font-size:13px; font-weight:700; color:var(--rose); display:block;">
+          <label for="set-maxBolus" style="font-size:calc(13px * var(--font-scale, 1)); font-weight:700; color:var(--rose); display:block;">
             🛑 Max Single Bolus Safety Cap (U) — Required
           </label>
-          <div style="font-size:12px; color:var(--text-secondary); margin:3px 0 8px; line-height:1.4;">
+          <div style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); margin:3px 0 8px; line-height:1.4;">
             Hard ceiling that protects against accidental carb or BG typos (match your pump's Max Bolus setting, e.g. 8–15 U).
           </div>
           <input id="set-maxBolus" class="text-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${escapeHtml(s.maxBolusU)}" style="font-weight:800;" />
@@ -823,9 +978,9 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   if (stepNum === 3) {
     return `
       <div class="card param-section-card param-sec-blue" style="margin-top:0;">
-        <div class="section-eyebrow eyebrow-blue">STEP 3 OF 6 &middot; REQUIRED RATIOS</div>
+        <div class="section-eyebrow eyebrow-blue">${escapeHtml(t(lang, 'stepOf6', { n: 3 }))}</div>
         <div class="card-header-row" style="margin-bottom:4px;">
-          <span class="card-title">Time-of-Day Insulin Ratios (${s.slots.length}/6)</span>
+          <span class="card-title">${escapeHtml(t(lang, 'stepTitle3'))} (${s.slots.length}/6)</span>
           <span class="badge badge-blue" style="font-size:11px;">${sepCa ? 'Omnipod (4 fields)' : 'Universal (3 fields)'}</span>
         </div>
 
@@ -837,7 +992,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
             <li><b>Target (${u.label}):</b> Your goal blood sugar${sepCa ? '.' : ' (corrections start above Target).'}</li>
             ${sepCa ? `<li><b>Correct &gt; (${u.label}):</b> Omnipod threshold above which positive correction begins.</li>` : ''}
           </ul>
-          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Open Learning Center: Core Ratios &rarr;</button>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Open Guide: Core Ratios &rarr;</button>
         </div>
 
         ${s.slots.length < 6 ? `
@@ -913,9 +1068,9 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   if (stepNum === 4) {
     return `
       <div class="card param-section-card param-sec-orange" style="margin-top:0;">
-        <div class="section-eyebrow eyebrow-orange">STEP 4 OF 6 &middot; OPTIONAL MODULE</div>
+        <div class="section-eyebrow eyebrow-orange">${escapeHtml(t(lang, 'stepOf6', { n: 4 }))}</div>
         <div class="card-header-row" style="margin-bottom:4px;">
-          <span class="card-title">Fat-Protein Units (FPU)</span>
+          <span class="card-title">${escapeHtml(t(lang, 'stepTitle4'))}</span>
           <button type="button" class="module-toggle-btn ${s.fpuEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="fpuEnabled">
             <span class="toggle-dot"></span> ${s.fpuEnabled !== false ? 'Enabled' : 'Off'}
           </button>
@@ -929,7 +1084,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
             <li><b>Heavy-Fat Delay (&ge;g):</b> Above 35g fat (pizza/burgers), stomach emptying slows, shifting 25% of meal carbs into the extended portion.</li>
           </ul>
           <button type="button" class="explainer-link-btn" style="color:var(--orange);" data-action="open-resources" data-topic="fpu">
-            🎬 Watch 1-Min FPU Video &amp; Guide in Learning Center &rarr;
+            🎬 Watch 1-Min FPU Video &amp; Guide &rarr;
           </button>
         </div>
 
@@ -966,9 +1121,9 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   if (stepNum === 5) {
     return `
       <div class="card param-section-card param-sec-indigo" style="margin-top:0;">
-        <div class="section-eyebrow eyebrow-indigo">STEP 5 OF 6 &middot; OPTIONAL MODULE</div>
+        <div class="section-eyebrow eyebrow-indigo">${escapeHtml(t(lang, 'stepOf6', { n: 5 }))}</div>
         <div class="card-header-row" style="margin-bottom:4px;">
-          <span class="card-title">CGM Trend Directions</span>
+          <span class="card-title">${escapeHtml(t(lang, 'stepTitle5'))}</span>
           <button type="button" class="module-toggle-btn ${s.cgmEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="cgmEnabled">
             <span class="toggle-dot"></span> ${s.cgmEnabled !== false ? 'Enabled' : 'No CGM / Off'}
           </button>
@@ -980,7 +1135,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
             <li><b>Don't wear a CGM?</b> Switch the toggle above to <b>Off</b>—the arrow bar will disappear completely from your calculator.</li>
             <li><b>All 4 directions are independent:</b> You can make upward additions gentler than downward protections (or enter <b>0</b> on any direction you want ignored).</li>
           </ul>
-          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Open Learning Center: CGM Trend Arrows &rarr;</button>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Open Guide: CGM Trend Arrows &rarr;</button>
         </div>
 
         ${s.cgmEnabled !== false ? `
@@ -1013,12 +1168,12 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
     `;
   }
 
-  // Step 6: Sensitivity & Activity Modes (both −% reductions and +% increases like Sick +25%)
+  // Step 6: Sensitivity & Activity Modes (−% reductions and +% increases like Sick +25%)
   return `
     <div class="card param-section-card param-sec-green" style="margin-top:0;">
-      <div class="section-eyebrow eyebrow-green">STEP 6 OF 6 &middot; OPTIONAL MODULE</div>
+      <div class="section-eyebrow eyebrow-green">${escapeHtml(t(lang, 'stepOf6', { n: 6 }))}</div>
       <div class="card-header-row" style="margin-bottom:4px;">
-        <span class="card-title">Sensitivity Modes</span>
+        <span class="card-title">${escapeHtml(t(lang, 'stepTitle6'))}</span>
         <button type="button" class="module-toggle-btn ${s.sensitivityModesEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="sensitivityModesEnabled">
           <span class="toggle-dot"></span> ${s.sensitivityModesEnabled !== false ? 'Enabled' : 'Off'}
         </button>
@@ -1027,9 +1182,9 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
       <div class="section-explainer-box">
         <b>Workouts (−%) &amp; Illness / Resistance (+%):</b> Physical activity within 2 hours of eating increases insulin sensitivity (needing less bolus), while illness, stress, or resistant days temporarily increase insulin needs.
         <ul class="explainer-bullets">
-          <li><b>Tap <code>−</code> or <code>+</code> on any mode:</b> Use <b>−%</b> for workouts (like <b>Walk −25%</b> or <b>Gym −40%</b>) and <b>+%</b> for resistant days (like <b>Sick +25%</b>). <b>Rest (0%)</b> is always included automatically.</li>
+          <li><b>Tap <code>−</code> or <code>+</code> on any mode:</b> Use <b>−%</b> for workouts (like <b>Walk −25%</b> or <b>Gym −40%</b>) and <b>+%</b> for resistant days (like <b>Sick +25%</b>). <b>${escapeHtml(t(lang, 'restLabel'))} (0%)</b> is always included automatically.</li>
         </ul>
-        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="sensitivity">Open Learning Center: Sensitivity &amp; Sick Days &rarr;</button>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="sensitivity">Open Guide: Sensitivity &amp; Sick Days &rarr;</button>
       </div>
 
       ${s.sensitivityModesEnabled !== false ? `
@@ -1067,28 +1222,30 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
 }
 
 function renderPagedSettingsWizardView(isOnboardingSetup = false) {
+  const lang = state.lang;
+  const steps = getSetupSteps(lang);
   const stepNum = Math.min(6, Math.max(1, Number(state.setupStep) || 1));
-  const stepObj = SETUP_STEPS[stepNum - 1];
-  const prevStep = stepNum > 1 ? SETUP_STEPS[stepNum - 2] : null;
-  const nextStep = stepNum < 6 ? SETUP_STEPS[stepNum] : null;
-  const linePct = Math.round(((stepNum - 1) / (SETUP_STEPS.length - 1)) * 100);
+  const stepObj = steps[stepNum - 1];
+  const prevStep = stepNum > 1 ? steps[stepNum - 2] : null;
+  const nextStep = stepNum < 6 ? steps[stepNum] : null;
+  const linePct = Math.round(((stepNum - 1) / (steps.length - 1)) * 100);
   const s2Ok = isStep2Valid(state.settings);
   const s3Ok = isStep3Valid(state.settings);
 
   return `
-    <!-- Connected 6-Node Setup Stepper (Visually Distinct from Warm Learning Center!) -->
+    <!-- Connected 6-Node Setup Stepper (100% Opaque Circles + Completion Checks on All Steps!) -->
     <div class="card" style="padding:14px 14px 12px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
         <div>
-          <div style="font-size:15px; font-weight:800; letter-spacing:-0.015em;">
-            ${isOnboardingSetup ? `Step ${stepNum} of 6: ${stepObj.title}` : `Settings: ${stepObj.title}`}
+          <div style="font-size:calc(15px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.015em;">
+            ${isOnboardingSetup ? `${escapeHtml(t(lang, 'stepOf6', { n: stepNum }))}: ${escapeHtml(stepObj.title)}` : `${escapeHtml(t(lang, 'navSettings'))}: ${escapeHtml(stepObj.title)}`}
           </div>
-          <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">
-            Tap any circle below to jump between steps
+          <div style="font-size:calc(11px * var(--font-scale, 1)); color:var(--text-secondary); font-weight:600;">
+            ${escapeHtml(t(lang, 'tapCircleHint'))}
           </div>
         </div>
         <span class="badge ${s2Ok && s3Ok ? 'badge-green' : 'badge-blue'}" style="font-size:11px; flex-shrink:0;">
-          ${s2Ok && s3Ok ? '✓ Ready' : `${stepNum} / 6`}
+          ${s2Ok && s3Ok ? escapeHtml(t(lang, 'readyBadge')) : `${stepNum} / 6`}
         </span>
       </div>
 
@@ -1097,12 +1254,12 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
           <div class="setup-stepper-line-fill" style="width:${linePct}%;"></div>
         </div>
         <div class="setup-stepper-nodes">
-          ${SETUP_STEPS.map(st => {
-            const doneFlag = (st.num === 2 && s2Ok) || (st.num === 3 && s3Ok);
+          ${steps.map(st => {
+            const doneFlag = isStepCompleted(st.num, state.settings);
             return `
               <button type="button" class="stepper-node-btn ${st.num === stepNum ? 'active' : ''} ${doneFlag ? 'is-complete' : ''}" data-action="goto-setup-step" data-step="${st.num}">
                 <span class="stepper-circle">${doneFlag && st.num !== stepNum ? '✓' : st.num}</span>
-                <span class="stepper-lbl">${st.nodeWord}</span>
+                <span class="stepper-lbl">${escapeHtml(st.nodeWord)}</span>
               </button>
             `;
           }).join('')}
@@ -1118,7 +1275,7 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
       <div class="wizard-footer-row">
         ${prevStep ? `
           <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">
-            &larr; ${prevStep.nodeWord}
+            &larr; ${escapeHtml(prevStep.nodeWord)}
           </button>
         ` : `
           <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--orange);" data-action="open-resources" data-topic="fpu">
@@ -1128,37 +1285,37 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
 
         ${nextStep ? `
           <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="next-setup-step">
-            Next: ${nextStep.nodeWord} &rarr;
+            ${escapeHtml(t(lang, 'nextBtn'))}: ${escapeHtml(nextStep.nodeWord)} &rarr;
           </button>
         ` : `
           <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="save-settings">
-            Save &amp; Unlock GlucoFox ✓
+            ${escapeHtml(t(lang, 'saveUnlockBtn'))}
           </button>
         `}
       </div>
 
       ${stepNum >= 3 && stepNum < 6 && s2Ok && s3Ok ? `
         <button type="button" class="btn-ghost" style="width:100%; color:var(--blue); font-weight:700;" data-action="save-settings">
-          ✓ Keep Optional Defaults &amp; Unlock GlucoFox Now
+          ${escapeHtml(t(lang, 'unlockNowShortcut'))}
         </button>
       ` : ''}
     ` : `
       <div class="wizard-footer-row">
         ${prevStep ? `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">&larr; ${prevStep.nodeWord}</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">&larr; ${escapeHtml(prevStep.nodeWord)}</button>
         ` : `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="calc">&larr; Calculator</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="calc">&larr; ${escapeHtml(t(lang, 'navCalc'))}</button>
         `}
 
         ${nextStep ? `
-          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${nextStep.nodeWord} &rarr;</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${escapeHtml(nextStep.nodeWord)} &rarr;</button>
         ` : `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="goto-setup-step" data-step="1">Intro &crarr;</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="goto-setup-step" data-step="1">${escapeHtml(steps[0].nodeWord)} &crarr;</button>
         `}
       </div>
 
       <button type="button" class="btn-primary-blue" data-action="save-settings">
-        Save Settings
+        ${escapeHtml(t(lang, 'saveSettingsBtn'))}
       </button>
     `}
   `;
@@ -1196,7 +1353,7 @@ function renderCalcDetailsModalHtml() {
   const actLabel =
     res.activeAdjustmentPct !== 0
       ? `${res.activeModeLabel} (${formatSignedPct(res.activeAdjustmentPct)} → ${actPct}%)`
-      : 'Rest (100%)';
+      : `${t(state.lang, 'restLabel')} (100%)`;
 
   const exactFatKcal = Math.round(res.fat * 9 * 10) / 10;
   const exactProtKcal = Math.round(res.protein * 4 * 10) / 10;
@@ -1382,16 +1539,18 @@ function renderApp() {
     return;
   }
 
+  const steps = getSetupSteps(state.lang);
   const unlocked = isProfileUnlocked();
   if (!unlocked) {
-    const stepObj = SETUP_STEPS[Math.min(6, Math.max(1, state.setupStep)) - 1];
+    const stepObj = steps[Math.min(6, Math.max(1, state.setupStep)) - 1];
     const bodyHtml =
       state.view === 'resources'
         ? renderResourcesLibraryViewHtml(
             state.resourceTopic,
             'settings',
-            `Return to Setup (Step ${stepObj.num}: ${stepObj.nodeWord})`,
-            true
+            t(state.lang, 'returnToSetup', { n: stepObj.num, name: stepObj.nodeWord }),
+            true,
+            state.lang
           )
         : renderPagedSettingsWizardView(true);
     root.innerHTML = `
@@ -1408,10 +1567,9 @@ function renderApp() {
   let bodyHtml = '';
   if (state.view === 'resources') {
     const fromSettings = state.resourceReturnView === 'settings';
-    const stepObj = SETUP_STEPS[Math.min(6, Math.max(1, state.setupStep)) - 1];
     const retTarget = fromSettings ? 'settings' : 'calc';
-    const retLabel = fromSettings ? `Return to Settings (${stepObj.nodeWord})` : 'Calculator';
-    bodyHtml = renderResourcesLibraryViewHtml(state.resourceTopic, retTarget, retLabel, fromSettings);
+    const retLabel = fromSettings ? t(state.lang, 'returnToSettings') : t(state.lang, 'backToCalc');
+    bodyHtml = renderResourcesLibraryViewHtml(state.resourceTopic, retTarget, retLabel, fromSettings, state.lang);
   } else if (state.view === 'settings') {
     bodyHtml = renderPagedSettingsWizardView(false);
   } else {
@@ -1455,6 +1613,21 @@ function bindViewEvents() {
     chk2.addEventListener('change', syncBtn);
   }
 
+  document.querySelectorAll('[data-role="lang-picker"]').forEach(sel => {
+    sel.addEventListener('change', e => {
+      if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) {
+        syncDraftSettingsFromDom();
+      }
+      const nextLang = e.target.value;
+      if (LANGUAGE_OPTIONS.some(l => l.id === nextLang)) {
+        state.lang = nextLang;
+        localStorage.setItem('glucofox_lang', nextLang);
+        applyDisplayAndAccessibility();
+        renderApp();
+      }
+    });
+  });
+
   const topicSelect = document.getElementById('sel-learning-topic');
   if (topicSelect) {
     topicSelect.addEventListener('change', e => {
@@ -1477,12 +1650,17 @@ function bindViewEvents() {
           ...imported,
           setupCompleted: check.valid
         });
+        if (check.valid) {
+          state.completedSteps = [1, 2, 3, 4, 5, 6];
+          state.setupStep = 1;
+          state.resourceTopic = 'glossary';
+        }
         state.inputs.slotId = detectTimeSlotId(new Date(), state.settings);
         state.view = check.valid ? 'calc' : 'settings';
         renderApp();
-        showToast(check.valid ? 'Profile restored from JSON!' : 'Backup loaded — review settings and save.');
+        showToast(check.valid ? 'Profile restored!' : 'Backup loaded — review settings and save.');
       } catch (err) {
-        showToast(err.message || 'Could not import JSON backup');
+        showToast(err.message || 'Could not import backup');
       }
     });
   }
@@ -1531,6 +1709,7 @@ document.addEventListener('click', async e => {
     state.settings.consentAccepted = true;
     state.settings.consentTimestamp = new Date().toISOString();
     state.setupStep = 1;
+    state.completedSteps = [];
     saveLocalProfile(state.settings);
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1539,8 +1718,15 @@ document.addEventListener('click', async e => {
       syncDraftSettingsFromDom();
     }
     const target = btn.dataset.target;
-    if (target === 'resources' && state.view !== 'resources') {
-      state.resourceReturnView = state.view === 'settings' ? 'settings' : 'calc';
+    if (target === 'resources') {
+      if (state.view !== 'resources') {
+        state.resourceReturnView = 'calc';
+      }
+      // Reset Resources tab to the All-Guides Glossary overview
+      state.resourceTopic = 'glossary';
+    } else if (target === 'settings' && isProfileUnlocked() && state.view !== 'resources') {
+      // Opening Settings from main menu starts cleanly at Step 1 (Intro)
+      state.setupStep = 1;
     }
     state.view = target;
     renderApp();
@@ -1575,6 +1761,8 @@ document.addEventListener('click', async e => {
         return;
       }
     }
+    // Mark current step completed (including Intro, FPU, CGM, Modes) when pressing Next!
+    markStepComplete(state.setupStep);
     state.setupStep = Math.min(6, state.setupStep + 1);
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1596,12 +1784,12 @@ document.addEventListener('click', async e => {
   } else if (action === 'open-resources') {
     if (state.view === 'settings' || !isProfileUnlocked()) syncDraftSettingsFromDom();
     state.resourceReturnView = state.view === 'calc' && isProfileUnlocked() ? 'calc' : 'settings';
-    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'overview');
+    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'glossary');
     state.view = 'resources';
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'pick-resource-chapter') {
-    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'overview');
+    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'glossary');
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'toggle-module') {
@@ -1694,10 +1882,12 @@ document.addEventListener('click', async e => {
     state.consentCheck1 = false;
     state.consentCheck2 = false;
     state.setupStep = 1;
+    state.completedSteps = [];
+    state.resourceTopic = 'glossary';
     state.modal = null;
     state.view = 'calc';
     renderApp();
-    showToast('All local and Drive appData erased');
+    showToast('All local and Drive data erased');
   } else if (action === 'close-modal') {
     state.modal = null;
     renderModalLayer();
@@ -1707,10 +1897,22 @@ document.addEventListener('click', async e => {
       renderModalLayer();
     }
   } else if (action === 'set-theme') {
-    syncDraftSettingsFromDom();
+    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) syncDraftSettingsFromDom();
     state.theme = btn.dataset.theme;
     localStorage.setItem('glucofox_theme', state.theme);
-    applyTheme();
+    applyDisplayAndAccessibility();
+    renderApp();
+  } else if (action === 'set-fontsize') {
+    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) syncDraftSettingsFromDom();
+    state.fontSize = btn.dataset.size || 'std';
+    localStorage.setItem('glucofox_fontsize', state.fontSize);
+    applyDisplayAndAccessibility();
+    renderApp();
+  } else if (action === 'toggle-contrast') {
+    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) syncDraftSettingsFromDom();
+    state.highContrast = Boolean(btn.checked);
+    localStorage.setItem('glucofox_contrast', state.highContrast ? 'high' : 'auto');
+    applyDisplayAndAccessibility();
     renderApp();
   } else if (action === 'set-bg-unit') {
     syncDraftSettingsFromDom();
@@ -1825,10 +2027,15 @@ document.addEventListener('click', async e => {
       state.inputs.activity = 'none';
     }
 
+    // Mark all steps complete AND reset Settings back to Intro (Step 1) and Resources back to Glossary!
+    state.completedSteps = [1, 2, 3, 4, 5, 6];
+    state.setupStep = 1;
+    state.resourceTopic = 'glossary';
+
     if (hasActiveDriveToken()) {
       try {
         await pushProfileToDrive(state.settings);
-        showToast('Saved locally & synced to your Google Drive!');
+        showToast('Saved locally & backed up to your Google Drive!');
       } catch (err) {
         showToast(`Saved locally (Drive sync warning: ${err.message})`);
       }
@@ -1841,7 +2048,7 @@ document.addEventListener('click', async e => {
   } else if (action === 'export-json') {
     syncDraftSettingsFromDom();
     exportProfileAsJsonFile(state.settings);
-    showToast('Downloaded settings JSON backup');
+    showToast('Downloaded settings backup');
   } else if (action === 'trigger-import-json') {
     document.getElementById('file-import-json')?.click();
   } else if (action === 'toggle-client-id') {
@@ -1868,18 +2075,21 @@ document.addEventListener('click', async e => {
         const remoteTime = normRemote.updatedAt ? Date.parse(normRemote.updatedAt) : 0;
         if (!isProfileUnlocked() || remoteTime >= localTime) {
           state.settings = saveLocalProfile({ ...normRemote, setupCompleted: true });
+          state.completedSteps = [1, 2, 3, 4, 5, 6];
+          state.setupStep = 1;
+          state.resourceTopic = 'glossary';
           state.inputs.slotId = detectTimeSlotId(new Date(), state.settings);
           state.view = 'calc';
           showToast('Restored your GlucoFox profile from Google Drive!');
         } else {
           await pushProfileToDrive(state.settings);
-          showToast('Synced your profile to Google Drive!');
+          showToast('Backed up your profile to Google Drive!');
         }
       } else if (isProfileUnlocked()) {
         await pushProfileToDrive(state.settings);
         showToast('Backed up your profile to Google Drive!');
       } else {
-        showToast('Google Drive connected — continue setup steps to sync.');
+        showToast('Google Drive connected — continue setup steps to back up.');
       }
       renderApp();
     } catch (err) {
