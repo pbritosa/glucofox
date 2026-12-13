@@ -329,6 +329,7 @@ function renderAccessibilityCardHtml(compact = false) {
 function renderConsentGateView() {
   const lang = state.lang;
   const hasClientId = Boolean(getEffectiveGoogleClientId());
+  const arr = dirArrows(lang);
 
   return `
     <div class="app-shell onboarding-shell">
@@ -343,9 +344,19 @@ function renderConsentGateView() {
         <h1 style="margin:0; font-size:calc(23px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.025em;">
           ${escapeHtml(t(lang, 'welcomeTitle'))}
         </h1>
-        <p style="color:var(--text-secondary); font-size:calc(13px * var(--font-scale, 1)); margin:8px 0 14px; line-height:1.48;">
+        <p style="color:var(--text-secondary); font-size:calc(13px * var(--font-scale, 1)); margin:8px 0 13px; line-height:1.48;">
           ${escapeHtml(t(lang, 'welcomeGoal'))}
         </p>
+
+        <!-- Clinician & Family Member Direct Shortcut to Resource Library (No Setup Required) -->
+        <button type="button" class="clinician-shortcut-btn" data-action="open-guest-resources">
+          <span class="clinician-shortcut-icon" aria-hidden="true">🩺</span>
+          <span style="flex:1; min-width:0;">
+            <span class="clinician-shortcut-title" style="display:block;">${escapeHtml(t(lang, 'clinicianPromptTitle'))}</span>
+            <span class="clinician-shortcut-sub" style="display:block;">${escapeHtml(t(lang, 'clinicianPromptSub'))}</span>
+          </span>
+          <span class="clinician-shortcut-arrow" aria-hidden="true">${arr.next}</span>
+        </button>
 
         <div class="simple-info-tile">
           <div class="simple-info-title">🔒 ${escapeHtml(t(lang, 'simplePointPrivacyTitle'))}</div>
@@ -1537,6 +1548,24 @@ function renderApp() {
   if (!root) return;
 
   if (!state.settings.consentAccepted) {
+    if (state.view === 'resources') {
+      root.innerHTML = `
+        <div class="app-shell">
+          ${renderTopHeaderAndMenu(true)}
+          ${renderResourcesLibraryViewHtml(
+            state.resourceTopic,
+            'welcome',
+            t(state.lang, 'returnToWelcome'),
+            true,
+            state.lang,
+            t(state.lang, 'clinicianViewBadge')
+          )}
+        </div>
+      `;
+      renderModalLayer();
+      bindViewEvents();
+      return;
+    }
     root.innerHTML = renderConsentGateView();
     renderModalLayer();
     bindViewEvents();
@@ -1718,10 +1747,17 @@ document.addEventListener('click', async e => {
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'nav') {
-    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources')) {
+    if (state.view === 'settings' || (!isProfileUnlocked() && state.view !== 'resources' && state.settings.consentAccepted)) {
       syncDraftSettingsFromDom();
     }
     const target = btn.dataset.target;
+    if (target === 'welcome') {
+      state.view = 'calc';
+      state.resourceTopic = 'glossary';
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if (target === 'resources') {
       if (state.view !== 'resources') {
         state.resourceReturnView = 'calc';
@@ -1733,6 +1769,11 @@ document.addEventListener('click', async e => {
       state.setupStep = 1;
     }
     state.view = target;
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'open-guest-resources') {
+    state.resourceTopic = 'glossary';
+    state.view = 'resources';
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'open-settings-step') {

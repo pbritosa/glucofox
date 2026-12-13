@@ -451,11 +451,13 @@ export function renderResourcesLibraryViewHtml(
   returnTarget = 'calc',
   returnLabel = 'Calculator',
   fromSetupMode = false,
-  lang = 'en'
+  lang = 'en',
+  returnRightBadge = null
 ) {
   const cleanId = normalizeResourceTopic(activeTopic);
   const glossary = getGlossaryItems(lang);
   const arr = dirArrows(lang);
+  const rightBadgeText = returnRightBadge !== null ? returnRightBadge : t(lang, 'draftSaved');
 
   // 1. GLOSSARY OVERVIEW PAGE (2-Line Summary Cards of All Guides!)
   if (cleanId === 'glossary') {
@@ -463,7 +465,7 @@ export function renderResourcesLibraryViewHtml(
       ${fromSetupMode ? `
         <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
           <span>${arr.back} ${returnLabel}</span>
-          <span style="font-size:11px; opacity:0.88; font-weight:600;">${t(lang, 'draftSaved')}</span>
+          <span style="font-size:11px; opacity:0.88; font-weight:600;">${rightBadgeText}</span>
         </button>
       ` : ''}
 
@@ -510,7 +512,7 @@ export function renderResourcesLibraryViewHtml(
     ${fromSetupMode ? `
       <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
         <span>${arr.back} ${returnLabel}</span>
-        <span style="font-size:11px; opacity:0.88; font-weight:600;">${t(lang, 'draftSaved')}</span>
+        <span style="font-size:11px; opacity:0.88; font-weight:600;">${rightBadgeText}</span>
       </button>
     ` : ''}
 
