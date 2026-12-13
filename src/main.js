@@ -32,14 +32,26 @@ import {
   parseImportedProfileJson
 } from './storage.js';
 import {
+  normalizeResourceTopic,
   renderReadMeSummaryCardHtml,
   renderResourcesLibraryViewHtml
 } from './resources.js';
 
 const initialProfile = loadLocalProfile();
 
+const SETUP_STEPS = [
+  { num: 1, shortLabel: '1. Overview', title: 'Overview & Sync' },
+  { num: 2, shortLabel: '2. Basics', title: 'Units & Safety Cap' },
+  { num: 3, shortLabel: '3. Ratios', title: 'Time-of-Day Ratios' },
+  { num: 4, shortLabel: '4. Fat-Protein', title: 'Fat-Protein (FPU)' },
+  { num: 5, shortLabel: '5. CGM Arrows', title: 'CGM Directions' },
+  { num: 6, shortLabel: '6. Reductions', title: 'Reduction Modes' }
+];
+
 const state = {
   view: 'calc', // 'calc' | 'resources' | 'settings'
+  setupStep: 1, // 1..6 single-page step in Onboarding & Settings
+  resourceTopic: 'overview', // 'overview' | 'fpu' | 'cgm' | 'activity' | 'pumps-pens' | 'references'
   resourceReturnView: 'calc', // 'calc' | 'settings'
   theme: localStorage.getItem('glucofox_theme') || 'auto',
   settings: initialProfile,
@@ -104,7 +116,7 @@ function showToast(msg) {
   toastTimer = setTimeout(() => {
     toastMsg = '';
     renderToastLayer();
-  }, 3200);
+  }, 3300);
 }
 
 function renderModalLayer() {
@@ -115,6 +127,28 @@ function renderModalLayer() {
 
 function isProfileUnlocked() {
   return Boolean(state.settings.consentAccepted && state.settings.setupCompleted && validateClinicalProfile(state.settings).valid);
+}
+
+function isStep2Valid(s) {
+  const maxB = Number(s.maxBolusU);
+  return s.maxBolusU !== '' && Number.isFinite(maxB) && maxB >= 0.5 && maxB <= 60;
+}
+
+function isStep3Valid(s) {
+  const u = getUnitConfig(s.bgUnit);
+  if (!validateSchedule24h(s.slots).valid) return false;
+  return s.slots.every(slot => {
+    const icr = Number(slot.icr);
+    const isf = Number(slot.isf);
+    const target = Number(slot.target);
+    const ca = Number(slot.correctAbove);
+    return (
+      slot.icr !== '' && Number.isFinite(icr) && icr >= 1 && icr <= 250 &&
+      slot.isf !== '' && Number.isFinite(isf) && isf >= u.isfMin && isf <= u.isfMax &&
+      slot.target !== '' && Number.isFinite(target) && target >= u.targetMin && target <= u.targetMax &&
+      slot.correctAbove !== '' && Number.isFinite(ca) && ca >= target && ca <= u.corrAboveMax
+    );
+  });
 }
 
 function formatTrendPillState(res) {
@@ -264,9 +298,9 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
         </div>
         <div class="nav-actions">
           ${state.view === 'resources' ? `
-            <button type="button" class="btn-recalc" style="padding:7px 12px; font-size:12.5px;" data-action="nav" data-target="settings">&larr; Back to Setup</button>
+            <button type="button" class="btn-recalc" style="padding:7px 12px; font-size:12.5px;" data-action="nav" data-target="settings">&larr; Back to Step ${state.setupStep}</button>
           ` : `
-            <button type="button" class="btn-ghost" style="padding:7px 11px; font-size:12px;" data-action="open-resources" data-topic="top">${ICONS.book} Resources</button>
+            <button type="button" class="btn-ghost" style="padding:7px 11px; font-size:12px;" data-action="open-resources" data-topic="overview">${ICONS.book} Resources</button>
           `}
         </div>
       </div>
@@ -282,7 +316,7 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
       </div>
       <div class="nav-actions">
         ${state.driveUser ? `
-          <button type="button" class="icon-circle-btn" data-action="nav" data-target="settings" title="${driveConnected ? 'Google Drive Synced' : 'Settings & Sync'}">
+          <button type="button" class="icon-circle-btn" data-action="open-settings-step" data-step="1" title="${driveConnected ? 'Google Drive Synced' : 'Settings & Sync'}">
             ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" alt="Profile" class="avatar-img" referrerpolicy="no-referrer" />` : '🦊'}
           </button>
         ` : `
@@ -632,294 +666,324 @@ function updateScheduleCheckInPlace() {
   box.textContent = `${check.valid ? '✓' : '⚠️'} ${check.message}`;
 }
 
-function renderSettingsView(isOnboardingSetup = false) {
+function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   const s = state.settings;
   const u = getUnitConfig(s.bgUnit);
   const check = validateSchedule24h(s.slots);
   const clientId = getEffectiveGoogleClientId();
   const driveConnected = hasActiveDriveToken() && state.driveUser;
 
-  return `
-    ${isOnboardingSetup ? `
-      <div class="alert-banner alert-blue" style="margin-bottom:0;">
-        <b>Blank-Slate Safety Policy:</b> GlucoFox never pre-fills stranger insulin ratios. Read the quick summary below, then enter your personal ratios and Max Single Bolus cap to unlock the calculator.
-      </div>
-    ` : ''}
+  if (stepNum === 1) {
+    return `
+      ${renderReadMeSummaryCardHtml()}
 
-    <!-- Zero-Custody Sync & Backup Card -->
-    <div class="card">
-      <div class="card-header-row" style="margin-bottom:8px;">
-        <span class="card-title">Zero-Custody Storage &amp; Sync</span>
-        <span class="badge ${driveConnected ? 'badge-green' : 'badge-blue'}">
-          ${driveConnected ? 'Google Drive Synced' : 'On-Device Local'}
-        </span>
-      </div>
-      <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
-        Your ratios stay on this device and optionally sync to your own hidden Google Drive <code>appDataFolder</code>. GlucoFox operates zero central servers.
-      </p>
+      <!-- Zero-Custody Sync & Backup Card -->
+      <div class="card">
+        <div class="card-header-row" style="margin-bottom:8px;">
+          <span class="card-title">Zero-Custody Storage &amp; Sync</span>
+          <span class="badge ${driveConnected ? 'badge-green' : 'badge-blue'}">
+            ${driveConnected ? 'Google Drive Synced' : 'On-Device Local'}
+          </span>
+        </div>
+        <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px; line-height:1.45;">
+          Your ratios stay on this device and optionally sync to your own hidden Google Drive <code>appDataFolder</code>. GlucoFox operates zero central servers.
+        </p>
 
-      ${state.driveUser ? `
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-well); padding:10px 12px; border-radius:12px; margin-bottom:10px;">
-          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-            ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" style="width:36px; height:36px; border-radius:50%;" referrerpolicy="no-referrer" />` : `<span>🦊</span>`}
-            <div style="min-width:0;">
-              <div style="font-weight:700; font-size:13.5px;">${escapeHtml(state.driveUser.name)}</div>
-              <div style="font-size:11.5px; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis;">${escapeHtml(state.driveUser.email)}</div>
+        ${state.driveUser ? `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-well); padding:10px 12px; border-radius:12px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" style="width:36px; height:36px; border-radius:50%;" referrerpolicy="no-referrer" />` : `<span>🦊</span>`}
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:13.5px;">${escapeHtml(state.driveUser.name)}</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis;">${escapeHtml(state.driveUser.email)}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="connect-drive">
+                ${driveConnected ? 'Sync Now' : 'Reconnect'}
+              </button>
+              <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="disconnect-drive">Disconnect</button>
             </div>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="connect-drive">
-              ${driveConnected ? 'Sync Now' : 'Reconnect'}
+        ` : `
+          <button type="button" class="btn-ghost" style="width:100%; margin-bottom:8px; color:var(--text-primary);" data-action="connect-drive">
+            ${ICONS.google} Sign in with Google &amp; Sync Personal Drive
+          </button>
+        `}
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="export-json">⬇️ Export JSON</button>
+          <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">📂 Import JSON</button>
+        </div>
+        <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
+
+        ${!clientId || state.showClientIdEditor ? `
+          <div style="margin-top:10px;">
+            <button type="button" style="background:none; border:none; padding:0; color:var(--text-secondary); font-size:11.5px; cursor:pointer; text-decoration:underline;" data-action="toggle-client-id">
+              ▾ Advanced / Self-Hosting: Custom Google OAuth Web Client ID
             </button>
-            <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px;" data-action="disconnect-drive">Disconnect</button>
+            ${state.showClientIdEditor ? `
+              <div style="margin-top:8px; display:flex; gap:6px;">
+                <input id="in-custom-client-id" class="text-input" type="text" placeholder="xxxx.apps.googleusercontent.com" value="${escapeHtml(localStorage.getItem('glucofox_custom_google_client_id') || '')}" style="font-size:16px; padding:8px 10px;" />
+                <button type="button" class="btn-recalc" data-action="save-client-id">Save</button>
+              </div>
+            ` : ''}
           </div>
-        </div>
-      ` : `
-        <button type="button" class="btn-ghost" style="width:100%; margin-bottom:8px; color:var(--text-primary);" data-action="connect-drive">
-          ${ICONS.google} Sign in with Google &amp; Sync Personal Drive
-        </button>
-      `}
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="export-json">⬇️ Export JSON</button>
-        <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">📂 Import JSON</button>
-      </div>
-      <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
-
-      ${!clientId || state.showClientIdEditor ? `
-        <div style="margin-top:10px;">
-          <button type="button" style="background:none; border:none; padding:0; color:var(--text-secondary); font-size:11.5px; cursor:pointer; text-decoration:underline;" data-action="toggle-client-id">
-            ▾ Advanced / Self-Hosting: Custom Google OAuth Web Client ID
-          </button>
-          ${state.showClientIdEditor ? `
-            <div style="margin-top:8px; display:flex; gap:6px;">
-              <input id="in-custom-client-id" class="text-input" type="text" placeholder="xxxx.apps.googleusercontent.com" value="${escapeHtml(localStorage.getItem('glucofox_custom_google_client_id') || '')}" style="font-size:16px; padding:8px 10px;" />
-              <button type="button" class="btn-recalc" data-action="save-client-id">Save</button>
-            </div>
-          ` : ''}
-        </div>
-      ` : ''}
-    </div>
-
-    <!-- Read Me Summary Card (Directly Above Units, Step Size & Safety Cap) -->
-    ${renderReadMeSummaryCardHtml()}
-
-    <!-- Core Safety, Units & Step Increment -->
-    <div class="card">
-      <div class="card-title" style="margin-bottom:10px;">Units, Step Size &amp; Safety Cap</div>
-
-      <label style="font-size:12px; color:var(--text-secondary); font-weight:600; display:block; margin-bottom:5px;">Blood Glucose Units</label>
-      <div class="pill-strip pill-strip-2">
-        <button type="button" class="pill-btn ${s.bgUnit === 'mgdl' ? 'selected' : ''}" data-action="set-bg-unit" data-unit="mgdl">mg/dL (e.g. 110)</button>
-        <button type="button" class="pill-btn ${s.bgUnit === 'mmol' ? 'selected' : ''}" data-action="set-bg-unit" data-unit="mmol">mmol/L (e.g. 6.1)</button>
-      </div>
-
-      <label style="font-size:12px; color:var(--text-secondary); font-weight:600; display:block; margin-bottom:5px;">Insulin Dosing Increment</label>
-      <div class="pill-strip">
-        ${BOLUS_STEP_OPTIONS.map(opt => `
-          <button type="button" class="pill-btn ${Number(s.bolusStepU) === opt.value ? 'selected' : ''}" data-action="set-bolus-step" data-step="${opt.value}">
-            ${opt.value} U<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">${opt.value === 0.05 ? 'Pump' : opt.value === 0.1 ? 'Micro' : 'Pen'}</span>
-          </button>
-        `).join('')}
-      </div>
-
-      <div style="background:var(--rose-soft); border:1px solid rgba(244, 63, 94, 0.25); padding:11px 12px; border-radius:12px; margin-top:6px;">
-        <label for="set-maxBolus" style="font-size:12.5px; font-weight:700; color:var(--rose); display:block;">
-          🛑 Max Single Bolus Safety Cap (U) — Required
-        </label>
-        <div style="font-size:11.5px; color:var(--text-secondary); margin:2px 0 6px;">
-          Hard ceiling to protect against carb or BG typos (match your pump's Max Bolus setting).
-        </div>
-        <input id="set-maxBolus" class="text-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${escapeHtml(s.maxBolusU)}" style="font-weight:800;" />
-      </div>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 1 OF 4: Core Time-of-Day Insulin Schedule (Required)        -->
-    <!-- =================================================================== -->
-    <div class="card param-section-card param-sec-blue">
-      <div class="section-eyebrow eyebrow-blue">PARAMETER SECTION 1 OF 4 &middot; REQUIRED</div>
-      <div class="card-header-row" style="margin-bottom:4px;">
-        <span class="card-title">Time-of-Day Insulin Ratios (${s.slots.length}/6)</span>
-        ${s.slots.length < 6 ? `
-          <button type="button" class="btn-recalc" style="padding:6px 11px; font-size:12px;" data-action="add-slot">+ Add Slot</button>
         ` : ''}
       </div>
 
-      <div class="section-explainer-box">
-        <b>What these numbers mean:</b> Enter the ratios prescribed by your diabetes care team. You can keep <b>1 All-Day (24h)</b> slot or split your day into up to <b>6 time blocks</b> (for example, stronger morning ratios).
-        <ul class="explainer-bullets">
-          <li><b>ICR (g/U):</b> Grams of total carbohydrate covered by 1 unit of insulin.</li>
-          <li><b>ISF (${u.isfLabel}):</b> How much 1 unit lowers your blood sugar.</li>
-          <li><b>Target &amp; Correct &gt; (${u.label}):</b> Your goal blood sugar, and the threshold above which positive correction insulin begins.</li>
-        </ul>
-        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Read deeper Core Ratios guide &rarr;</button>
-      </div>
+      ${!isOnboardingSetup ? `
+        <div class="card">
+          <div class="card-title" style="margin-bottom:10px;">Appearance</div>
+          <div class="pill-strip" style="margin-bottom:12px;">
+            <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
+            <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
+            <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
+          </div>
+          <div style="padding-top:12px; border-top:1px solid var(--border-subtle);">
+            <button type="button" class="btn-danger-ghost" data-action="open-confirm-erase">Erase All Data &amp; Reset GlucoFox</button>
+          </div>
+        </div>
+      ` : ''}
+    `;
+  }
 
-      ${s.slots.map((slot, idx) => {
-        const durH = getSlotDurationHours(slot.startHour, slot.endHour, s.slots.length);
-        const durStr = Number.isInteger(durH) ? `${durH}h` : `${durH.toFixed(1)}h`;
-        return `
-          <div style="background:var(--bg-well); border-radius:12px; padding:11px 12px; margin-bottom:10px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
-              <span style="font-weight:700; font-size:12.5px; color:var(--blue);">Slot ${idx + 1}</span>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span id="slot-dur-badge-${idx}" class="badge badge-blue" style="font-size:11px; padding:2px 8px;">${durStr}</span>
-                ${s.slots.length > 1 ? `
-                  <button type="button" class="btn-ghost" style="padding:2px 8px; font-size:11px; border-radius:7px;" data-action="remove-slot" data-idx="${idx}">Remove</button>
-                ` : ''}
-              </div>
+  if (stepNum === 2) {
+    return `
+      <div class="card param-section-card param-sec-blue" style="margin-top:0;">
+        <div class="section-eyebrow eyebrow-blue">STEP 2 OF 6 &middot; REQUIRED BASICS</div>
+        <div class="card-title" style="margin-bottom:6px;">Units, Step Size &amp; Safety Cap</div>
+        <p style="font-size:12.5px; color:var(--text-secondary); margin:0 0 14px; line-height:1.45;">
+          Choose your blood glucose unit, your pump or pen dosing increment, and a mandatory maximum single bolus limit.
+        </p>
+
+        <label class="param-field-lbl">Blood Glucose Units</label>
+        <div class="pill-strip pill-strip-2">
+          <button type="button" class="pill-btn ${s.bgUnit === 'mgdl' ? 'selected' : ''}" data-action="set-bg-unit" data-unit="mgdl">mg/dL (e.g. 110)</button>
+          <button type="button" class="pill-btn ${s.bgUnit === 'mmol' ? 'selected' : ''}" data-action="set-bg-unit" data-unit="mmol">mmol/L (e.g. 6.1)</button>
+        </div>
+
+        <label class="param-field-lbl" style="margin-top:12px;">Insulin Dosing Increment</label>
+        <div class="pill-strip">
+          ${BOLUS_STEP_OPTIONS.map(opt => `
+            <button type="button" class="pill-btn ${Number(s.bolusStepU) === opt.value ? 'selected' : ''}" data-action="set-bolus-step" data-step="${opt.value}">
+              ${opt.value} U<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">${opt.value === 0.05 ? 'Pump' : opt.value === 0.1 ? 'Micro' : 'Pen'}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div style="background:var(--rose-soft); border:1px solid rgba(244, 63, 94, 0.25); padding:12px 13px; border-radius:13px; margin-top:12px;">
+          <label for="set-maxBolus" style="font-size:13px; font-weight:700; color:var(--rose); display:block;">
+            🛑 Max Single Bolus Safety Cap (U) — Required
+          </label>
+          <div style="font-size:12px; color:var(--text-secondary); margin:3px 0 8px; line-height:1.4;">
+            Hard ceiling that protects against accidental carb or BG typos (match your pump's Max Bolus setting, e.g. 8–15 U).
+          </div>
+          <input id="set-maxBolus" class="text-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${escapeHtml(s.maxBolusU)}" style="font-weight:800;" />
+        </div>
+
+        ${isOnboardingSetup ? `
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+            <label class="param-field-lbl">Appearance</label>
+            <div class="pill-strip" style="margin-bottom:0;">
+              <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
+              <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
+              <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
             </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
 
-            ${s.slots.length > 1 ? `
-              <div class="slot-time-row">
-                <div class="slot-time-pickers">
-                  <select class="slot-time-select set-slot-time" data-idx="${idx}" data-field="startHour" aria-label="Slot ${idx + 1} start time">
-                    ${HALF_HOUR_OPTIONS.map(opt => `
-                      <option value="${opt.value}" ${Number(slot.startHour) === opt.value ? 'selected' : ''}>${opt.label}</option>
-                    `).join('')}
-                  </select>
-                  <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">to</span>
-                  <select class="slot-time-select set-slot-time" data-idx="${idx}" data-field="endHour" aria-label="Slot ${idx + 1} end time">
-                    ${HALF_HOUR_OPTIONS.map(opt => `
-                      <option value="${opt.value}" ${Number(slot.endHour) === opt.value ? 'selected' : ''}>${opt.label}</option>
-                    `).join('')}
-                  </select>
+  if (stepNum === 3) {
+    return `
+      <div class="card param-section-card param-sec-blue" style="margin-top:0;">
+        <div class="section-eyebrow eyebrow-blue">STEP 3 OF 6 &middot; REQUIRED RATIOS</div>
+        <div class="card-header-row" style="margin-bottom:4px;">
+          <span class="card-title">Time-of-Day Insulin Ratios (${s.slots.length}/6)</span>
+          ${s.slots.length < 6 ? `
+            <button type="button" class="btn-recalc" style="padding:6px 11px; font-size:12px;" data-action="add-slot">+ Add Slot</button>
+          ` : ''}
+        </div>
+
+        <div class="section-explainer-box">
+          <b>What these numbers mean:</b> Enter the ratios prescribed by your diabetes care team. Keep <b>1 All-Day (24h)</b> slot or split your day into up to <b>6 time blocks</b>.
+          <ul class="explainer-bullets">
+            <li><b>ICR (g/U):</b> Grams of total carbohydrate covered by 1 unit of insulin.</li>
+            <li><b>ISF (${u.isfLabel}):</b> How much 1 unit lowers your blood sugar.</li>
+            <li><b>Target &amp; Correct &gt; (${u.label}):</b> Your goal blood sugar, and the threshold above which positive correction begins.</li>
+          </ul>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Read Chapter 1: Core Ratios guide &rarr;</button>
+        </div>
+
+        ${s.slots.map((slot, idx) => {
+          const durH = getSlotDurationHours(slot.startHour, slot.endHour, s.slots.length);
+          const durStr = Number.isInteger(durH) ? `${durH}h` : `${durH.toFixed(1)}h`;
+          return `
+            <div style="background:var(--bg-well); border-radius:12px; padding:11px 12px; margin-bottom:10px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
+                <span style="font-weight:700; font-size:12.5px; color:var(--blue);">Slot ${idx + 1}</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span id="slot-dur-badge-${idx}" class="badge badge-blue" style="font-size:11px; padding:2px 8px;">${durStr}</span>
+                  ${s.slots.length > 1 ? `
+                    <button type="button" class="btn-ghost" style="padding:2px 8px; font-size:11px; border-radius:7px;" data-action="remove-slot" data-idx="${idx}">Remove</button>
+                  ` : ''}
                 </div>
               </div>
-            ` : ''}
 
-            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; font-size:11.5px;">
-              <div>
-                <label class="param-field-lbl">ICR (g/U)</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="icr" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIcr}" value="${escapeHtml(slot.icr)}" style="padding:8px 10px; font-weight:700;" />
-              </div>
-              <div>
-                <label class="param-field-lbl">ISF (${u.isfLabel})</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="isf" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIsf}" value="${escapeHtml(slot.isf)}" style="padding:8px 10px; font-weight:700;" />
-              </div>
-              <div>
-                <label class="param-field-lbl">Target (${u.label})</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderTarget}" value="${escapeHtml(slot.target)}" style="padding:8px 10px; font-weight:700;" />
-              </div>
-              <div>
-                <label class="param-field-lbl">Correct &gt; (${u.label})</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="correctAbove" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderCorrAbove}" value="${escapeHtml(slot.correctAbove)}" style="padding:8px 10px; font-weight:700;" />
+              ${s.slots.length > 1 ? `
+                <div class="slot-time-row">
+                  <div class="slot-time-pickers">
+                    <select class="slot-time-select set-slot-time" data-idx="${idx}" data-field="startHour" aria-label="Slot ${idx + 1} start time">
+                      ${HALF_HOUR_OPTIONS.map(opt => `
+                        <option value="${opt.value}" ${Number(slot.startHour) === opt.value ? 'selected' : ''}>${opt.label}</option>
+                      `).join('')}
+                    </select>
+                    <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">to</span>
+                    <select class="slot-time-select set-slot-time" data-idx="${idx}" data-field="endHour" aria-label="Slot ${idx + 1} end time">
+                      ${HALF_HOUR_OPTIONS.map(opt => `
+                        <option value="${opt.value}" ${Number(slot.endHour) === opt.value ? 'selected' : ''}>${opt.label}</option>
+                      `).join('')}
+                    </select>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; font-size:11.5px;">
+                <div>
+                  <label class="param-field-lbl">ICR (g/U)</label>
+                  <input class="text-input set-slot-in" data-idx="${idx}" data-field="icr" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIcr}" value="${escapeHtml(slot.icr)}" style="padding:8px 10px; font-weight:700;" />
+                </div>
+                <div>
+                  <label class="param-field-lbl">ISF (${u.isfLabel})</label>
+                  <input class="text-input set-slot-in" data-idx="${idx}" data-field="isf" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIsf}" value="${escapeHtml(slot.isf)}" style="padding:8px 10px; font-weight:700;" />
+                </div>
+                <div>
+                  <label class="param-field-lbl">Target (${u.label})</label>
+                  <input class="text-input set-slot-in" data-idx="${idx}" data-field="target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderTarget}" value="${escapeHtml(slot.target)}" style="padding:8px 10px; font-weight:700;" />
+                </div>
+                <div>
+                  <label class="param-field-lbl">Correct &gt; (${u.label})</label>
+                  <input class="text-input set-slot-in" data-idx="${idx}" data-field="correctAbove" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderCorrAbove}" value="${escapeHtml(slot.correctAbove)}" style="padding:8px 10px; font-weight:700;" />
+                </div>
               </div>
             </div>
-          </div>
-        `;
-      }).join('')}
+          `;
+        }).join('')}
 
-      <div id="schedule-24h-status" class="schedule-check-box ${check.valid ? 'is-valid' : 'is-invalid'}">
-        ${check.valid ? '✓' : '⚠️'} ${escapeHtml(check.message)}
-      </div>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 2 OF 4: Fat & Protein Extended Dosing (FPU) — Optional      -->
-    <!-- =================================================================== -->
-    <div class="card param-section-card param-sec-orange">
-      <div class="section-eyebrow eyebrow-orange">PARAMETER SECTION 2 OF 4 &middot; OPTIONAL</div>
-      <div class="card-header-row" style="margin-bottom:4px;">
-        <span class="card-title">Fat-Protein Units (FPU)</span>
-        <button type="button" class="module-toggle-btn ${s.fpuEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="fpuEnabled">
-          <span class="toggle-dot"></span> ${s.fpuEnabled !== false ? 'Enabled' : 'Off'}
-        </button>
-      </div>
-
-      <div class="section-explainer-box">
-        <b>What is an FPU?</b> <b>1 Fat-Protein Unit (FPU) = 100 calories</b> from fat and protein (about 11g of fat or 25g of protein). Heavy fat and protein digest slowly over 3–8 hours and often cause late blood-sugar rises hours after eating.
-        <ul class="explainer-bullets">
-          <li><b>FPU Scale (%):</b> Full Warsaw math treats 1 FPU like 10g of slow carbs (100%). Dietitian Katie Bartel RD recommends starting gently at <b>50%</b> (1 FPU = 5g slow carbs) to avoid late lows.</li>
-          <li><b>Fat &amp; Protein Gates:</b> Minimum grams required before GlucoFox suggests an Extended Bolus—keeping small snacks and lean meals 100% immediate.</li>
-          <li><b>Heavy-Fat Delay (&ge;g):</b> Above this fat level (e.g. 35g on pizza/burgers), stomach emptying slows down, so GlucoFox shifts 25% of meal carbs into the extended portion and suggests bolusing at first bite.</li>
-        </ul>
-        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="fpu">Read full FPU &amp; Katie Bartel guide &rarr;</button>
-      </div>
-
-      ${s.fpuEnabled !== false ? `
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div>
-            <label for="set-fpuScale" class="param-field-lbl">FPU Scale Factor (%)</label>
-            <input id="set-fpuScale" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${Math.round((s.fpuScale ?? 0.5) * 100)}" style="font-weight:700;" />
-            <span class="param-field-hint">50% = 5g slow carbs per FPU</span>
-          </div>
-          <div>
-            <label for="set-heavyFat" class="param-field-lbl">Heavy-Fat Delay &ge; (g)</label>
-            <input id="set-heavyFat" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.heavyFatThresholdG ?? 35}" style="font-weight:700;" />
-            <span class="param-field-hint">Shifts 25% carbs to extended</span>
-          </div>
-          <div>
-            <label for="set-fatTrigger" class="param-field-lbl">Extend Gate: Fat &ge; (g)</label>
-            <input id="set-fatTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.fatTriggerG ?? 15}" style="font-weight:700;" />
-            <span class="param-field-hint">Min fat to trigger split</span>
-          </div>
-          <div>
-            <label for="set-protTrigger" class="param-field-lbl">Extend Gate: Prot &ge; (g)</label>
-            <input id="set-protTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.proteinTriggerG ?? 30}" style="font-weight:700;" />
-            <span class="param-field-hint">Min protein to trigger split</span>
-          </div>
+        <div id="schedule-24h-status" class="schedule-check-box ${check.valid ? 'is-valid' : 'is-invalid'}">
+          ${check.valid ? '✓' : '⚠️'} ${escapeHtml(check.message)}
         </div>
-      ` : `
-        <div class="collapsed-module-note">FPU dosing is turned Off — Fat &amp; Protein fields are hidden on the calculator.</div>
-      `}
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- SECTION 3 OF 4: CGM Trend Arrow Adjustments — Optional & 4-Way      -->
-    <!-- =================================================================== -->
-    <div class="card param-section-card param-sec-indigo">
-      <div class="section-eyebrow eyebrow-indigo">PARAMETER SECTION 3 OF 4 &middot; OPTIONAL</div>
-      <div class="card-header-row" style="margin-bottom:4px;">
-        <span class="card-title">CGM Trend Directions</span>
-        <button type="button" class="module-toggle-btn ${s.cgmEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="cgmEnabled">
-          <span class="toggle-dot"></span> ${s.cgmEnabled !== false ? 'Enabled' : 'No CGM / Off'}
-        </button>
       </div>
+    `;
+  }
 
-      <div class="section-explainer-box">
-        <b>How CGM Trend Arrows work:</b> Each arrow estimates where your blood sugar is heading over the next <b>30 minutes</b> and converts that shift into insulin through your Correction Factor (<b>ISF</b>).
-        <ul class="explainer-bullets">
-          <li><b>Don't wear a CGM?</b> Tap the toggle above to switch CGM Trends <b>Off</b>—the arrow bar will disappear completely from your calculator.</li>
-          <li><b>All 4 directions are independent:</b> You can make upward additions gentler than downward protections (or enter <b>0</b> on any direction you prefer not to adjust for).</li>
-        </ul>
-        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Read CGM Trend Arrow safety guide &rarr;</button>
-      </div>
-
-      ${s.cgmEnabled !== false ? `
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div>
-            <label for="set-trendDown" class="param-field-lbl">↘ Falling (&minus; ${u.label})</label>
-            <input id="set-trendDown" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendDownShift ?? u.defaultTrendMod}" style="font-weight:700;" />
-            <span class="param-field-hint">Subtracted from BG (30m)</span>
-          </div>
-          <div>
-            <label for="set-trendDownFast" class="param-field-lbl">↓ Falling Fast (&minus; ${u.label})</label>
-            <input id="set-trendDownFast" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendDownFastShift ?? u.defaultTrendRap}" style="font-weight:700;" />
-            <span class="param-field-hint">Subtracted from BG (30m)</span>
-          </div>
-          <div>
-            <label for="set-trendUp" class="param-field-lbl">↗ Rising (+ ${u.label})</label>
-            <input id="set-trendUp" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendUpShift ?? u.defaultTrendMod}" style="font-weight:700;" />
-            <span class="param-field-hint">Added to BG (30m)</span>
-          </div>
-          <div>
-            <label for="set-trendUpFast" class="param-field-lbl">↑ Rising Fast (+ ${u.label})</label>
-            <input id="set-trendUpFast" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendUpFastShift ?? u.defaultTrendRap}" style="font-weight:700;" />
-            <span class="param-field-hint">Added to BG (30m)</span>
-          </div>
+  if (stepNum === 4) {
+    return `
+      <div class="card param-section-card param-sec-orange" style="margin-top:0;">
+        <div class="section-eyebrow eyebrow-orange">STEP 4 OF 6 &middot; OPTIONAL MODULE</div>
+        <div class="card-header-row" style="margin-bottom:4px;">
+          <span class="card-title">Fat-Protein Units (FPU)</span>
+          <button type="button" class="module-toggle-btn ${s.fpuEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="fpuEnabled">
+            <span class="toggle-dot"></span> ${s.fpuEnabled !== false ? 'Enabled' : 'Off'}
+          </button>
         </div>
-      ` : `
-        <div class="collapsed-module-note">CGM Trend Arrows are turned Off (fingerstick / BGM-only mode).</div>
-      `}
-    </div>
 
-    <!-- =================================================================== -->
-    <!-- SECTION 4 OF 4: Custom Bolus Reduction Modes — Optional & Flexible  -->
-    <!-- =================================================================== -->
-    <div class="card param-section-card param-sec-green">
-      <div class="section-eyebrow eyebrow-green">PARAMETER SECTION 4 OF 4 &middot; OPTIONAL</div>
+        <div class="section-explainer-box">
+          <b>What is an FPU?</b> <b>1 Fat-Protein Unit (FPU) = 100 calories</b> from fat and protein (~11g fat or ~25g protein). Heavy fat and protein digest slowly over 3–8 hours and often cause delayed rises hours after eating.
+          <ul class="explainer-bullets">
+            <li><b>FPU Scale (%):</b> Full Warsaw math treats 1 FPU like 10g of slow carbs (100%). Dietitian Katie Bartel RD recommends starting gently at <b>50%</b> (1 FPU = 5g slow carbs) to avoid late lows.</li>
+            <li><b>Fat &amp; Protein Gates:</b> Minimum grams needed before GlucoFox suggests an Extended Bolus—keeping everyday lean meals 100% immediate.</li>
+            <li><b>Heavy-Fat Delay (&ge;g):</b> Above 35g fat (pizza/burgers), stomach emptying slows, shifting 25% of meal carbs into the extended portion.</li>
+          </ul>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="fpu">Read Chapter 2: Full FPU &amp; Katie Bartel guide &rarr;</button>
+        </div>
+
+        ${s.fpuEnabled !== false ? `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label for="set-fpuScale" class="param-field-lbl">FPU Scale Factor (%)</label>
+              <input id="set-fpuScale" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${Math.round((s.fpuScale ?? 0.5) * 100)}" style="font-weight:700;" />
+              <span class="param-field-hint">50% = 5g slow carbs per FPU</span>
+            </div>
+            <div>
+              <label for="set-heavyFat" class="param-field-lbl">Heavy-Fat Delay &ge; (g)</label>
+              <input id="set-heavyFat" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.heavyFatThresholdG ?? 35}" style="font-weight:700;" />
+              <span class="param-field-hint">Shifts 25% carbs to extended</span>
+            </div>
+            <div>
+              <label for="set-fatTrigger" class="param-field-lbl">Extend Gate: Fat &ge; (g)</label>
+              <input id="set-fatTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.fatTriggerG ?? 15}" style="font-weight:700;" />
+              <span class="param-field-hint">Min fat to trigger split</span>
+            </div>
+            <div>
+              <label for="set-protTrigger" class="param-field-lbl">Extend Gate: Prot &ge; (g)</label>
+              <input id="set-protTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.proteinTriggerG ?? 30}" style="font-weight:700;" />
+              <span class="param-field-hint">Min protein to trigger split</span>
+            </div>
+          </div>
+        ` : `
+          <div class="collapsed-module-note">FPU dosing is turned Off — Fat &amp; Protein fields will stay hidden on the calculator.</div>
+        `}
+      </div>
+    `;
+  }
+
+  if (stepNum === 5) {
+    return `
+      <div class="card param-section-card param-sec-indigo" style="margin-top:0;">
+        <div class="section-eyebrow eyebrow-indigo">STEP 5 OF 6 &middot; OPTIONAL MODULE</div>
+        <div class="card-header-row" style="margin-bottom:4px;">
+          <span class="card-title">CGM Trend Directions</span>
+          <button type="button" class="module-toggle-btn ${s.cgmEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="cgmEnabled">
+            <span class="toggle-dot"></span> ${s.cgmEnabled !== false ? 'Enabled' : 'No CGM / Off'}
+          </button>
+        </div>
+
+        <div class="section-explainer-box">
+          <b>How CGM Trend Arrows work:</b> Each arrow estimates where your blood sugar is heading over the next <b>30 minutes</b> and converts that shift into insulin through your Correction Factor (<b>ISF</b>).
+          <ul class="explainer-bullets">
+            <li><b>Don't wear a CGM?</b> Switch the toggle above to <b>Off</b>—the arrow bar will disappear completely from your calculator.</li>
+            <li><b>All 4 directions are independent:</b> You can make upward additions gentler than downward protections (or enter <b>0</b> on any direction you want ignored).</li>
+          </ul>
+          <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Read Chapter 3: CGM Trend Arrow safety guide &rarr;</button>
+        </div>
+
+        ${s.cgmEnabled !== false ? `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label for="set-trendDown" class="param-field-lbl">↘ Falling (&minus; ${u.label})</label>
+              <input id="set-trendDown" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendDownShift ?? u.defaultTrendMod}" style="font-weight:700;" />
+              <span class="param-field-hint">Subtracted from BG (30m)</span>
+            </div>
+            <div>
+              <label for="set-trendDownFast" class="param-field-lbl">↓ Falling Fast (&minus; ${u.label})</label>
+              <input id="set-trendDownFast" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendDownFastShift ?? u.defaultTrendRap}" style="font-weight:700;" />
+              <span class="param-field-hint">Subtracted from BG (30m)</span>
+            </div>
+            <div>
+              <label for="set-trendUp" class="param-field-lbl">↗ Rising (+ ${u.label})</label>
+              <input id="set-trendUp" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendUpShift ?? u.defaultTrendMod}" style="font-weight:700;" />
+              <span class="param-field-hint">Added to BG (30m)</span>
+            </div>
+            <div>
+              <label for="set-trendUpFast" class="param-field-lbl">↑ Rising Fast (+ ${u.label})</label>
+              <input id="set-trendUpFast" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendUpFastShift ?? u.defaultTrendRap}" style="font-weight:700;" />
+              <span class="param-field-hint">Added to BG (30m)</span>
+            </div>
+          </div>
+        ` : `
+          <div class="collapsed-module-note">CGM Trend Arrows are turned Off (fingerstick / BGM-only mode).</div>
+        `}
+      </div>
+    `;
+  }
+
+  // Step 6: Custom Bolus Reduction Modes
+  return `
+    <div class="card param-section-card param-sec-green" style="margin-top:0;">
+      <div class="section-eyebrow eyebrow-green">STEP 6 OF 6 &middot; OPTIONAL MODULE</div>
       <div class="card-header-row" style="margin-bottom:4px;">
         <span class="card-title">Bolus Reduction Modes</span>
         <button type="button" class="module-toggle-btn ${s.reductionModesEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="reductionModesEnabled">
@@ -928,11 +992,11 @@ function renderSettingsView(isOnboardingSetup = false) {
       </div>
 
       <div class="section-explainer-box">
-        <b>Why use reduction modes?</b> Physical movement within 2 hours of eating (walking, workouts, swimming, chores) speeds up insulin absorption and increases low-blood-sugar risk—often requiring <b>15%–50% less meal insulin</b>.
+        <b>Why use reduction modes?</b> Physical movement within 2 hours of eating (walking, workouts, swimming, chores) accelerates insulin absorption and increases low risk—often requiring <b>15%–50% less meal insulin</b>.
         <ul class="explainer-bullets">
-          <li><b>Make them yours:</b> Rename or edit <b>Walk</b> and <b>Gym</b>, delete ones you don't need, or tap <b>+ Add Mode</b> for custom presets (like <i>Swim −45%</i>, <i>Dog Walk −15%</i>, or <i>Cycle Day 1 −20%</i>). <b>Rest (0%)</b> is always included automatically.</li>
+          <li><b>Make them yours:</b> Rename or edit <b>Walk</b> and <b>Gym</b>, delete ones you don't use, or tap <b>+ Add Reduction Mode</b> for custom presets (like <i>Swim −45%</i> or <i>Cycle Day 1 −20%</i>). <b>Rest (0%)</b> is always included automatically.</li>
         </ul>
-        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="activity">Read Exercise Consensus guidelines &rarr;</button>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="activity">Read Chapter 4: Exercise Consensus guidelines &rarr;</button>
       </div>
 
       ${s.reductionModesEnabled !== false ? `
@@ -959,33 +1023,102 @@ function renderSettingsView(isOnboardingSetup = false) {
         <div class="collapsed-module-note">Bolus Reduction Modes are turned Off — hidden from the calculator.</div>
       `}
     </div>
+  `;
+}
 
-    <!-- Primary Save CTA Card -->
-    <div class="card" style="padding:14px 16px;">
+function renderPagedSettingsWizardView(isOnboardingSetup = false) {
+  const stepNum = Math.min(6, Math.max(1, Number(state.setupStep) || 1));
+  const stepObj = SETUP_STEPS[stepNum - 1];
+  const prevStep = stepNum > 1 ? SETUP_STEPS[stepNum - 2] : null;
+  const nextStep = stepNum < 6 ? SETUP_STEPS[stepNum] : null;
+  const pct = Math.round((stepNum / SETUP_STEPS.length) * 100);
+  const s2Ok = isStep2Valid(state.settings);
+  const s3Ok = isStep3Valid(state.settings);
+
+  return `
+    <!-- Step Progress & Quick Jump Navigator -->
+    <div class="card" style="padding:14px 15px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <div>
+          <div style="font-size:15px; font-weight:800; letter-spacing:-0.015em;">
+            ${isOnboardingSetup ? `Step ${stepNum} of 6: ${stepObj.title}` : `Settings: ${stepObj.title}`}
+          </div>
+          <div style="font-size:11.5px; color:var(--text-secondary); font-weight:600;">
+            ${isOnboardingSetup ? 'Tap any step below to jump directly' : 'Tap any category below to view or edit'}
+          </div>
+        </div>
+        <span class="badge ${s2Ok && s3Ok ? 'badge-green' : 'badge-amber'}" style="font-size:11px; flex-shrink:0;">
+          ${s2Ok && s3Ok ? '✓ Ratios Ready' : 'Setup'}
+        </span>
+      </div>
+
+      <div class="wizard-progress-track" style="margin-bottom:10px;">
+        <div class="wizard-progress-fill" style="width:${pct}%;"></div>
+      </div>
+
+      <div class="chapter-pill-grid">
+        ${SETUP_STEPS.map(st => {
+          const doneFlag = (st.num === 2 && s2Ok) || (st.num === 3 && s3Ok);
+          return `
+            <button type="button" class="chapter-pill-btn ${st.num === stepNum ? 'active' : ''} ${doneFlag ? 'is-complete' : ''}" data-action="goto-setup-step" data-step="${st.num}">
+              ${doneFlag && st.num !== stepNum ? '✓ ' : ''}${st.shortLabel.replace(/^\d+\.\s*/, `${st.num}. `)}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Single Focused Step Content -->
+    ${renderSetupStepContentHtml(stepNum, isOnboardingSetup)}
+
+    <!-- Bottom Step Navigation & Save Controls -->
+    ${isOnboardingSetup ? `
+      <div class="wizard-footer-row">
+        ${prevStep ? `
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">
+            &larr; ${prevStep.shortLabel}
+          </button>
+        ` : `
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="open-resources" data-topic="overview">
+            ${ICONS.book} Library
+          </button>
+        `}
+
+        ${nextStep ? `
+          <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="next-setup-step">
+            Next: ${nextStep.shortLabel} &rarr;
+          </button>
+        ` : `
+          <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="save-settings">
+            Save &amp; Unlock GlucoFox ✓
+          </button>
+        `}
+      </div>
+
+      ${stepNum >= 3 && stepNum < 6 && s2Ok && s3Ok ? `
+        <button type="button" class="btn-ghost" style="width:100%; color:var(--blue); font-weight:700;" data-action="save-settings">
+          ✓ Keep Optional Defaults &amp; Unlock GlucoFox Now
+        </button>
+      ` : ''}
+    ` : `
+      <div class="wizard-footer-row">
+        ${prevStep ? `
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">&larr; ${prevStep.shortLabel}</button>
+        ` : `
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="calc">&larr; Calculator</button>
+        `}
+
+        ${nextStep ? `
+          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${nextStep.shortLabel} &rarr;</button>
+        ` : `
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="goto-setup-step" data-step="1">1. Overview &crarr;</button>
+        `}
+      </div>
+
       <button type="button" class="btn-primary-blue" data-action="save-settings">
-        ${isOnboardingSetup ? 'Save Profile & Unlock GlucoFox' : 'Save Settings'}
+        Save Settings
       </button>
-    </div>
-
-    <!-- Appearance -->
-    <div class="card">
-      <div class="card-title" style="margin-bottom:10px;">Appearance</div>
-      <div class="pill-strip" style="margin-bottom:0;">
-        <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">iOS Auto</button>
-        <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">Light</button>
-        <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">Dark</button>
-      </div>
-    </div>
-
-    ${!isOnboardingSetup ? `
-      <div class="card">
-        <div class="card-title" style="margin-bottom:6px;">Data Erasure &amp; Reset</div>
-        <p style="font-size:12px; color:var(--text-secondary); margin:0 0 10px;">
-          Permanently deletes your GlucoFox profile from this device and from your Google Drive <code>appDataFolder</code> (if connected).
-        </p>
-        <button type="button" class="btn-danger-ghost" data-action="open-confirm-erase">Erase All Data &amp; Reset GlucoFox</button>
-      </div>
-    ` : ''}
+    `}
   `;
 }
 
@@ -1203,8 +1336,8 @@ function renderApp() {
   if (!unlocked) {
     const bodyHtml =
       state.view === 'resources'
-        ? renderResourcesLibraryViewHtml('settings', 'Back to Setup')
-        : renderSettingsView(true);
+        ? renderResourcesLibraryViewHtml(state.resourceTopic, 'settings', `Back to Step ${state.setupStep}`)
+        : renderPagedSettingsWizardView(true);
     root.innerHTML = `
       <div class="app-shell">
         ${renderTopHeaderAndMenu(true)}
@@ -1220,9 +1353,9 @@ function renderApp() {
   if (state.view === 'resources') {
     const retTarget = state.resourceReturnView === 'settings' ? 'settings' : 'calc';
     const retLabel = retTarget === 'settings' ? 'Back to Settings' : 'Back to Calculator';
-    bodyHtml = renderResourcesLibraryViewHtml(retTarget, retLabel);
+    bodyHtml = renderResourcesLibraryViewHtml(state.resourceTopic, retTarget, retLabel);
   } else if (state.view === 'settings') {
-    bodyHtml = renderSettingsView(false);
+    bodyHtml = renderPagedSettingsWizardView(false);
   } else {
     bodyHtml = renderCalculatorView();
   }
@@ -1248,17 +1381,6 @@ function updateLiveResultOnly() {
   for (let h = 0; h <= maxAxisH; h++) ticks.push(`<span>${h}h</span>`);
   const corrStr = getCorrSummaryStr(res);
   container.innerHTML = renderResultCardInner(res, corrStr, statusPill, ticks);
-}
-
-function scrollToResourceTopic(topic) {
-  if (!topic || topic === 'top') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
-  const el = document.getElementById(`res-topic-${topic}`);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 }
 
 function bindViewEvents() {
@@ -1341,8 +1463,10 @@ document.addEventListener('click', async e => {
     if (!state.consentCheck1 || !state.consentCheck2) return;
     state.settings.consentAccepted = true;
     state.settings.consentTimestamp = new Date().toISOString();
+    state.setupStep = 1;
     saveLocalProfile(state.settings);
     renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'nav') {
     if (state.view === 'settings' || !isProfileUnlocked()) {
       syncDraftSettingsFromDom();
@@ -1354,15 +1478,51 @@ document.addEventListener('click', async e => {
     state.view = target;
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'open-settings-step') {
+    if (state.view === 'settings' || !isProfileUnlocked()) syncDraftSettingsFromDom();
+    state.setupStep = Math.min(6, Math.max(1, Number(btn.dataset.step) || 1));
+    state.view = 'settings';
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'goto-setup-step') {
+    syncDraftSettingsFromDom();
+    state.setupStep = Math.min(6, Math.max(1, Number(btn.dataset.step) || 1));
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'prev-setup-step') {
+    syncDraftSettingsFromDom();
+    state.setupStep = Math.max(1, state.setupStep - 1);
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'next-setup-step') {
+    syncDraftSettingsFromDom();
+    if (!isProfileUnlocked()) {
+      if (state.setupStep === 2 && !isStep2Valid(state.settings)) {
+        showToast('Enter your Max Single Bolus Safety Cap (0.5 – 60 U) first.');
+        document.getElementById('set-maxBolus')?.focus();
+        return;
+      }
+      if (state.setupStep === 3 && !isStep3Valid(state.settings)) {
+        // Show exact validation message from validateClinicalProfile
+        const tempCheck = validateClinicalProfile({ ...state.settings, maxBolusU: state.settings.maxBolusU || 10 });
+        showToast(tempCheck.reason || 'Complete all 4 ratio fields across 24 hours first.');
+        return;
+      }
+    }
+    state.setupStep = Math.min(6, state.setupStep + 1);
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'open-resources') {
     syncDraftSettingsFromDom();
     state.resourceReturnView = state.view === 'calc' && isProfileUnlocked() ? 'calc' : 'settings';
+    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'overview');
     state.view = 'resources';
-    const topic = btn.dataset.topic || 'top';
     renderApp();
-    requestAnimationFrame(() => scrollToResourceTopic(topic));
-  } else if (action === 'scroll-resource') {
-    scrollToResourceTopic(btn.dataset.topic || 'top');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'pick-resource-chapter') {
+    state.resourceTopic = normalizeResourceTopic(btn.dataset.topic || 'overview');
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'toggle-module') {
     syncDraftSettingsFromDom();
     const modKey = btn.dataset.module;
@@ -1439,6 +1599,7 @@ document.addEventListener('click', async e => {
     state.driveUser = null;
     state.consentCheck1 = false;
     state.consentCheck2 = false;
+    state.setupStep = 1;
     state.modal = null;
     state.view = 'calc';
     renderApp();
@@ -1549,6 +1710,16 @@ document.addEventListener('click', async e => {
     syncDraftSettingsFromDom();
     const check = validateClinicalProfile(state.settings);
     if (!check.valid) {
+      // Automatically jump to the exact step needing attention!
+      if (!isStep2Valid(state.settings)) {
+        state.setupStep = 2;
+      } else if (!isStep3Valid(state.settings)) {
+        state.setupStep = 3;
+      } else {
+        state.setupStep = 6;
+      }
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast(check.reason);
       return;
     }
@@ -1573,6 +1744,7 @@ document.addEventListener('click', async e => {
     }
     state.view = 'calc';
     renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'export-json') {
     syncDraftSettingsFromDom();
     exportProfileAsJsonFile(state.settings);
@@ -1604,6 +1776,7 @@ document.addEventListener('click', async e => {
         if (!isProfileUnlocked() || remoteTime >= localTime) {
           state.settings = saveLocalProfile({ ...normRemote, setupCompleted: true });
           state.inputs.slotId = detectTimeSlotId(new Date(), state.settings);
+          state.view = 'calc';
           showToast('Restored your GlucoFox profile from Google Drive!');
         } else {
           await pushProfileToDrive(state.settings);
@@ -1613,7 +1786,7 @@ document.addEventListener('click', async e => {
         await pushProfileToDrive(state.settings);
         showToast('Backed up your profile to Google Drive!');
       } else {
-        showToast('Google Drive connected — finish setup below to sync.');
+        showToast('Google Drive connected — continue setup steps to sync.');
       }
       renderApp();
     } catch (err) {
