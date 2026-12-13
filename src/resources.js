@@ -7,7 +7,7 @@
  * - Multi-language UI labels & Glossary summaries (EN, ES, PT-BR, PT-PT)
  */
 
-import { t, getGlossaryItems } from './i18n.js';
+import { t, getGlossaryItems, dirArrows } from './i18n.js';
 
 export const RESOURCE_CHAPTERS = [
   {
@@ -125,9 +125,124 @@ export function renderReadMeSummaryCardHtml(lang = 'en') {
       vidTitle: 'Ver: O que é uma FPU? (Vídeo de 1 min)',
       vidSub: 'Guia visual sobre subidas tardias de gordura e proteína',
       browseAllBtn: '📚 Ver todos os 6 guias do glossário'
+    },
+    'zh-CN': {
+      title: '📖 GlucoFox 计算原理',
+      badge: '4 大模块',
+      lead: '普通计算器只看<b>碳水化合物</b>和<b>当前血糖</b>。GlucoFox 结合<b>四个清晰模块</b>——任何您不需要的可选模块都可以随时关闭：',
+      req: '必填',
+      opt: '可选',
+      p1Title: '基础碳水与血糖校正',
+      p1Desc: '自动适配您的设备：所有胰岛素泵和笔通用的 <b>ICR</b>、<b>ISF</b> 与<b>目标血糖</b>（以及 Omnipod 专属的<b>起矫阈值</b>）。',
+      p2Title: '脂肪与蛋白质延长剂量 (FPU)',
+      p2Desc: '采用华沙 / Katie Bartel 营养师 <b>FPU 脂蛋白模型</b>，为高脂高蛋白餐食规划 <b>3–8 小时</b>的温和延长剂量。',
+      p3Title: '动态血糖 (CGM) 趋势箭头预测',
+      p3Desc: '根据四个方向箭头 (<b>↓ ↘ ↗ ↑</b>) 预测 30 分钟血糖走向。只用指尖血？一键即可关闭。',
+      p4Title: '敏感度调节模式 (−% 与 +%)',
+      p4Desc: '自定义百分比调节——运动时减少剂量 (<b>Walk −25%</b>、<b>Gym −40%</b>)，生病或抵抗时增加剂量 (<b>Sick +25%</b>)。',
+      exploreCaps: '学习中心与 1 分钟动画短片',
+      vidTitle: '观看：什么是脂蛋白单位 FPU？(1分钟短片)',
+      vidSub: '直观了解丰盛餐食为何在几小时后升高血糖',
+      browseAllBtn: '📚 浏览全部 6 篇学习指南'
+    },
+    'zh-TW': {
+      title: '📖 GlucoFox 運作原理',
+      badge: '4 大模組',
+      lead: '一般計算機只看<b>碳水化合物</b>與<b>目前血糖</b>。GlucoFox 結合<b>四大清晰模組</b>——任何不使用的選用模組皆可一鍵關閉：',
+      req: '必填',
+      opt: '選用',
+      p1Title: '基礎碳水與血糖校正',
+      p1Desc: '自動適配您的裝置：所有幫浦與胰島素筆通用的 <b>ICR</b>、<b>ISF</b> 與<b>目標血糖</b>（加上 Omnipod 專屬的<b>校正門檻</b>）。',
+      p2Title: '脂肪與蛋白質延長劑量 (FPU)',
+      p2Desc: '採用華沙 / Katie Bartel 營養師 <b>FPU 脂蛋白模型</b>，為豐盛餐點規劃 <b>3–8 小時</b>的溫和延長輸注。',
+      p3Title: 'CGM 血糖趨勢箭頭預測',
+      p3Desc: '依四種趨勢箭頭 (<b>↓ ↘ ↗ ↑</b>) 預測 30 分鐘血糖走向。僅用指尖採血？一鍵即可關閉。',
+      p4Title: '敏感度調節模式 (−% 與 +%)',
+      p4Desc: '自訂百分比調整——運動時減少劑量 (<b>Walk −25%</b>、<b>Gym −40%</b>)，生病阻抗時增加劑量 (<b>Sick +25%</b>)。',
+      exploreCaps: '學習中心與 1 分鐘短片',
+      vidTitle: '觀看：什麼是 FPU？(1分鐘影片)',
+      vidSub: '圖解為何高脂高蛋白餐點會在數小時後升糖',
+      browseAllBtn: '📚 瀏覽全部 6 篇學習指南'
+    },
+    vi: {
+      title: '📖 Cách GlucoFox Hoạt động',
+      badge: '4 Thành phần',
+      lead: 'Máy tính thông thường chỉ xét <b>tinh bột (carb)</b> và <b>đường huyết hiện tại</b>. GlucoFox kết hợp <b>bốn phần rõ ràng</b>—và cho phép tắt bất kỳ phần tùy chọn nào bạn không dùng:',
+      req: 'Bắt buộc',
+      opt: 'Tùy chọn',
+      p1Title: 'Carb Cơ bản & Hiệu chỉnh Đường huyết',
+      p1Desc: 'Tương thích thiết bị của bạn: <b>ICR</b>, <b>ISF</b> và <b>Mục tiêu</b> cho mọi bơm & bút tiêm (thêm ngưỡng <b>Correct Above</b> riêng cho Omnipod).',
+      p2Title: 'Chia liều Kéo dài Béo & Đạm (FPU)',
+      p2Desc: 'Áp dụng mô hình <b>Đơn vị Béo-Đạm</b> (Warsaw / Katie Bartel RD) để gợi ý liều kéo dài nhẹ nhàng trong <b>3–8 giờ</b>.',
+      p3Title: 'Dự báo Mũi tên Xu hướng CGM',
+      p3Desc: 'Dự báo hướng đi đường huyết sau <b>30 phút</b> (<b>↓ ↘ ↗ ↑</b>). Chỉ thử máu đầu ngón tay? Tắt gọn bằng một chạm.',
+      p4Title: 'Chế độ Nhạy cảm (−% & +%)',
+      p4Desc: 'Tùy chỉnh phần trăm—giảm liều khi tập luyện (<b>Walk −25%</b>, <b>Gym −40%</b>) hoặc tăng liều ngày ốm (<b>Sick +25%</b>).',
+      exploreCaps: 'TRUNG TÂM KIẾN THỨC & VIDEO 1 PHÚT',
+      vidTitle: 'Xem: FPU là gì? (Video 1 phút)',
+      vidSub: 'Giải thích trực quan vì sao bữa ăn giàu đạm-béo tăng đường muộn',
+      browseAllBtn: '📚 Xem tất cả 6 bài hướng dẫn'
+    },
+    ko: {
+      title: '📖 GlucoFox 작동 원리',
+      badge: '4가지 핵심 요소',
+      lead: '일반 계산기는 <b>탄수화물</b>과 <b>현재 혈당</b>만 계산합니다. GlucoFox는 <b>네 가지 명확한 요소</b>를 결합하며, 사용하지 않는 선택 기능은 언제든 끌 수 있습니다:',
+      req: '필수',
+      opt: '선택',
+      p1Title: '기본 탄수화물 및 혈당 교정',
+      p1Desc: '사용 기기에 맞춘 <b>ICR</b>, <b>ISF</b>, <b>목표 혈당</b> 설정 (Omnipod 전용 <b>교정 시작 기준</b> 포함).',
+      p2Title: '지방·단백질 연장 분할 주입 (FPU)',
+      p2Desc: '바르샤바 / Katie Bartel RD의 <b>FPU 모델</b>을 적용해 고지방·고단백 식사 시 <b>3~8시간</b>에 걸친 완만한 연장 용량을 제안합니다.',
+      p3Title: 'CGM 추세 화살표 30분 예측',
+      p3Desc: '네 가지 추세 화살표(<b>↓ ↘ ↗ ↑</b>)로 30분 뒤 혈당 변화를 반영합니다. 채혈기만 사용한다면 한 번에 끌 수 있습니다.',
+      p4Title: '민감도 조절 모드 (−% 및 +%)',
+      p4Desc: '운동 시 감량(<b>Walk −25%</b>, <b>Gym −40%</b>)하거나 아픈 날 증량(<b>Sick +25%</b>)하는 맞춤 비율 프리셋입니다.',
+      exploreCaps: '학습 센터 및 1분 설명 영상',
+      vidTitle: '영상 보기: FPU란 무엇인가요? (1분 영상)',
+      vidSub: '기름진 식사 후 몇 시간 뒤 혈당이 오르는 이유',
+      browseAllBtn: '📚 6가지 학습 가이드 모두 보기'
+    },
+    ar: {
+      title: '📖 كيف يعمل GlucoFox',
+      badge: '4 ركائز واضحة',
+      lead: 'تنظر الحاسبات التقليدية فقط إلى <b>الكربوهيدرات</b> و<b>سكر الدم الحالي</b>. يجمع GlucoFox بين <b>أربع ركائز واضحة</b>—ويمكنك إيقاف أي ميزة اختيارية لا تستخدمها بلمسة واحدة:',
+      req: 'أساسي',
+      opt: 'اختياري',
+      p1Title: 'الكربوهيدرات الأساسية وتصحيح السكر',
+      p1Desc: 'يتكيّف مع جهازك: معامل الكربوهيدرات <b>ICR</b> والتصحيح <b>ISF</b> و<b>الهدف</b> لكل المضخات والأقلام (مع حد <b>التصحيح أعلى من</b> الخاص بـ Omnipod).',
+      p2Title: 'الجرعة الممتدة للدهون والبروتين (FPU)',
+      p2Desc: 'يطبّق نموذج <b>وحدات الدهون والبروتين</b> (وارسو / Katie Bartel RD) لتوزيع أنسولين لطيف على مدى <b>3–8 ساعات</b> للوجبات الدسمة.',
+      p3Title: 'توقّع أسهم اتجاه حساس السكر (CGM)',
+      p3Desc: 'يتوقّع مسار السكر خلال <b>30 دقيقة</b> عبر الأسهم الأربعة (<b>↓ ↘ ↗ ↑</b>). تستخدم وخز الأصابع فقط؟ أوقفه بلمسة واحدة.',
+      p4Title: 'أوضاع الحساسية والنشاط (−% و+%)',
+      p4Desc: 'نسب مئوية مخصّصة—لتقليل الجرعة مع الرياضة (<b>Walk −25%</b>، <b>Gym −40%</b>) أو زيادتها أيام المرض (<b>Sick +25%</b>).',
+      exploreCaps: 'مركز التعلّم وفيديو الدقيقة الواحدة',
+      vidTitle: 'شاهد: ما هي وحدات الدهون والبروتين FPU؟ (دقيقة واحدة)',
+      vidSub: 'شرح مرئي مبسّط لسبب ارتفاع السكر بعد ساعات من الوجبات الدسمة',
+      browseAllBtn: '📚 استعراض جميع الأدلة التعليمية الستة'
+    },
+    tl: {
+      title: '📖 Paano Gumagana ang GlucoFox',
+      badge: '4 na Bahagi',
+      lead: 'Ang karaniwang bolus calculator ay nakatingin lang sa <b>carbs</b> at <b>kasalukuyang blood sugar</b>. Pinagsasama ng GlucoFox ang <b>apat na malinaw na bahagi</b>—at puwede mong patayin ang anumang opsyonal na bahaging hindi mo ginagamit:',
+      req: 'Kailangan',
+      opt: 'Opsyonal',
+      p1Title: 'Pangunahing Carbs at Pagwawasto ng Sugar',
+      p1Desc: 'Umaangkop sa gamit mo: <b>ICR</b>, <b>ISF</b>, at <b>Target</b> para sa lahat ng pump at pen (kasama ang <b>Correct Above</b> ng Omnipod).',
+      p2Title: 'Extended Split sa Taba at Protina (FPU)',
+      p2Desc: 'Gamit ang Warsaw / Katie Bartel RD <b>FPU model</b> para sa banayad na extended insulin sa loob ng <b>3–8 oras</b> sa mabibigat na pagkain.',
+      p3Title: '30-Minutong Tantya ng CGM Trend Arrows',
+      p3Desc: 'Tinantya ang direksyon ng blood sugar sa 4 na arrow (<b>↓ ↘ ↗ ↑</b>). Fingerstick lang ang gamit? Patayin sa isang pindot.',
+      p4Title: 'Sensitivity Modes (−% at +%)',
+      p4Desc: 'Pasadyang bawas o dagdag—bawasan sa ehersisyo (<b>Walk −25%</b>, <b>Gym −40%</b>) o dagdagan kapag may sakit (<b>Sick +25%</b>).',
+      exploreCaps: 'LEARNING CENTER AT 1-MINUTONG VIDEO',
+      vidTitle: 'Panoorin: Ano ang FPU? (1-Min Video)',
+      vidSub: 'Visual na gabay kung bakit huling tumataas ang sugar sa mabibigat na pagkain',
+      browseAllBtn: '📚 Tingnan ang Lahat ng 6 na Gabay'
     }
   };
   const h = headings[lang] || headings.en;
+  const arr = dirArrows(lang);
 
   return `
     <div class="card readme-hero-card">
@@ -177,11 +292,11 @@ export function renderReadMeSummaryCardHtml(lang = 'en') {
         </div>
         <button type="button" class="video-promo-btn" data-action="open-resources" data-topic="fpu">
           <span style="font-size:18px;">🎬</span>
-          <span style="text-align:left; flex:1;">
+          <span style="text-align:start; flex:1;">
             <b style="display:block; font-size:13px;">${h.vidTitle}</b>
             <span style="font-size:11.5px; opacity:0.88; font-weight:500;">${h.vidSub}</span>
           </span>
-          <span>&rarr;</span>
+          <span>${arr.next}</span>
         </button>
         <button type="button" class="btn-ghost" style="width:100%; margin-top:8px; color:var(--blue); font-weight:700;" data-action="open-resources" data-topic="glossary">
           ${h.browseAllBtn}
@@ -340,13 +455,14 @@ export function renderResourcesLibraryViewHtml(
 ) {
   const cleanId = normalizeResourceTopic(activeTopic);
   const glossary = getGlossaryItems(lang);
+  const arr = dirArrows(lang);
 
   // 1. GLOSSARY OVERVIEW PAGE (2-Line Summary Cards of All Guides!)
   if (cleanId === 'glossary') {
     return `
       ${fromSetupMode ? `
         <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
-          <span>&larr; ${returnLabel}</span>
+          <span>${arr.back} ${returnLabel}</span>
           <span style="font-size:11px; opacity:0.88; font-weight:600;">${t(lang, 'draftSaved')}</span>
         </button>
       ` : ''}
@@ -393,7 +509,7 @@ export function renderResourcesLibraryViewHtml(
   return `
     ${fromSetupMode ? `
       <button type="button" class="learning-return-banner" data-action="nav" data-target="${returnTarget}">
-        <span>&larr; ${returnLabel}</span>
+        <span>${arr.back} ${returnLabel}</span>
         <span style="font-size:11px; opacity:0.88; font-weight:600;">${t(lang, 'draftSaved')}</span>
       </button>
     ` : ''}
@@ -406,7 +522,7 @@ export function renderResourcesLibraryViewHtml(
           <div style="font-size:15px; font-weight:800; letter-spacing:-0.015em;">${t(lang, 'lcTitle')}</div>
         </div>
         <button type="button" class="btn-all-guides" data-action="pick-resource-chapter" data-topic="glossary">
-          &larr; ${t(lang, 'lcAllGuidesBtn')}
+          ${arr.back} ${t(lang, 'lcAllGuidesBtn')}
         </button>
       </div>
 
@@ -442,17 +558,17 @@ export function renderResourcesLibraryViewHtml(
     <div class="wizard-footer-row">
       ${prevChap ? `
         <button type="button" class="btn-ghost wizard-nav-btn" data-action="pick-resource-chapter" data-topic="${prevChap.id}">
-          &larr; ${t(lang, 'lcPrevGuide')}
+          ${arr.back} ${t(lang, 'lcPrevGuide')}
         </button>
       ` : `
         <button type="button" class="btn-ghost wizard-nav-btn" data-action="pick-resource-chapter" data-topic="glossary">
-          &larr; ${t(lang, 'lcAllGuidesBtn')}
+          ${arr.back} ${t(lang, 'lcAllGuidesBtn')}
         </button>
       `}
 
       ${nextChap ? `
         <button type="button" class="btn-recalc wizard-nav-btn" style="background:var(--orange-soft); color:var(--orange);" data-action="pick-resource-chapter" data-topic="${nextChap.id}">
-          ${t(lang, 'lcNextGuide')} &rarr;
+          ${t(lang, 'lcNextGuide')} ${arr.next}
         </button>
       ` : `
         <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="pick-resource-chapter" data-topic="glossary">

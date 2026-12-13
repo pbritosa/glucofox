@@ -42,6 +42,8 @@ import {
 import {
   LANGUAGE_OPTIONS,
   detectInitialLanguage,
+  isRtlLanguage,
+  dirArrows,
   t
 } from './i18n.js';
 
@@ -97,6 +99,7 @@ function applyDisplayAndAccessibility() {
   const useDark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
   const rootEl = document.documentElement;
   rootEl.lang = state.lang;
+  rootEl.dir = isRtlLanguage(state.lang) ? 'rtl' : 'ltr';
   rootEl.classList.toggle('dark', useDark);
   rootEl.classList.toggle('font-lg', state.fontSize === 'lg');
   rootEl.classList.toggle('font-xl', state.fontSize === 'xl');
@@ -1231,6 +1234,7 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
   const linePct = Math.round(((stepNum - 1) / (steps.length - 1)) * 100);
   const s2Ok = isStep2Valid(state.settings);
   const s3Ok = isStep3Valid(state.settings);
+  const arr = dirArrows(lang);
 
   return `
     <!-- Connected 6-Node Setup Stepper (100% Opaque Circles + Completion Checks on All Steps!) -->
@@ -1275,7 +1279,7 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
       <div class="wizard-footer-row">
         ${prevStep ? `
           <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">
-            &larr; ${escapeHtml(prevStep.nodeWord)}
+            ${arr.back} ${escapeHtml(prevStep.nodeWord)}
           </button>
         ` : `
           <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--orange);" data-action="open-resources" data-topic="fpu">
@@ -1285,7 +1289,7 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
 
         ${nextStep ? `
           <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="next-setup-step">
-            ${escapeHtml(t(lang, 'nextBtn'))}: ${escapeHtml(nextStep.nodeWord)} &rarr;
+            ${escapeHtml(t(lang, 'nextBtn'))}: ${escapeHtml(nextStep.nodeWord)} ${arr.next}
           </button>
         ` : `
           <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="save-settings">
@@ -1302,13 +1306,13 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
     ` : `
       <div class="wizard-footer-row">
         ${prevStep ? `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">&larr; ${escapeHtml(prevStep.nodeWord)}</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-setup-step">${arr.back} ${escapeHtml(prevStep.nodeWord)}</button>
         ` : `
-          <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="calc">&larr; ${escapeHtml(t(lang, 'navCalc'))}</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="nav" data-target="calc">${arr.back} ${escapeHtml(t(lang, 'navCalc'))}</button>
         `}
 
         ${nextStep ? `
-          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${escapeHtml(nextStep.nodeWord)} &rarr;</button>
+          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--blue); font-weight:700;" data-action="next-setup-step">${escapeHtml(nextStep.nodeWord)} ${arr.next}</button>
         ` : `
           <button type="button" class="btn-ghost wizard-nav-btn" data-action="goto-setup-step" data-step="1">${escapeHtml(steps[0].nodeWord)} &crarr;</button>
         `}

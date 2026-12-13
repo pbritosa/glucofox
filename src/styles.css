@@ -112,7 +112,7 @@ html, body {
   min-height: 100%;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "PingFang TC", "Apple SD Gothic Neo", "Noto Sans CJK SC", "Noto Sans Arabic", "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1868,4 +1868,59 @@ html, body {
   pointer-events: none;
   max-width: 90vw;
   text-align: center;
+}
+
+/* ===================================================== */
+/* RIGHT-TO-LEFT (RTL) LAYOUT SUPPORT FOR ARABIC         */
+/* ===================================================== */
+html[dir="rtl"] .glossary-card-btn,
+html[dir="rtl"] .simple-info-tile,
+html[dir="rtl"] .legal-details-accordion,
+html[dir="rtl"] .equip-option-btn,
+html[dir="rtl"] .resource-jump-chip,
+html[dir="rtl"] .consent-box {
+  text-align: right;
+}
+
+html[dir="rtl"] .glossary-chevron {
+  transform: scaleX(-1);
+}
+
+html[dir="rtl"] .learning-article-accent {
+  border-left: none;
+  border-right: 3.5px solid var(--orange-bar);
+}
+
+html[dir="rtl"] .explainer-bullets,
+html[dir="rtl"] .resource-list {
+  padding-left: 0;
+  padding-right: 18px;
+}
+
+html[dir="rtl"] .legend-dot {
+  margin-right: 0;
+  margin-left: 5px;
+}
+
+html[dir="rtl"] .hero-bolus-unit {
+  margin-left: 0;
+  margin-right: 3px;
+}
+
+html[dir="rtl"] .mode-pct-suffix {
+  right: auto;
+  left: 9px;
+}
+
+/* Keep physical CGM receiver arrow order (↓ ↘ → ↗ ↑) and numeric math inputs consistent */
+html[dir="rtl"] .trend-strip,
+html[dir="rtl"] .hour-axis,
+html[dir="rtl"] .calc-formula-line,
+html[dir="rtl"] .calc-math-line {
+  direction: ltr;
+}
+
+html[dir="rtl"] .well-input {
+  direction: ltr;
+  text-align: right;
 }
