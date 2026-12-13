@@ -3,9 +3,10 @@
  * License: GNU AGPLv3 (see LICENSE & DISCLAIMER.md)
  *
  * Implements:
- * - Pańkowska / Katie Bartel RD Fat-Protein Unit (FPU) Extended Bolus math
+ * - Pańkowska / Katie Bartel RD Fat-Protein Unit (FPU) Extended Bolus math (optional toggle)
  * - Bell et al. High-Fat Gastric-Delay upfront carbohydrate split
- * - 30-Minute CGM Trend Arrow Glucose Projection (mg/dL & mmol/L native)
+ * - 30-Minute CGM Trend Arrow Glucose Projection with all 4 non-flat arrows individually configurable & optional CGM toggle
+ * - Customizable Bolus Reduction Modes (optional toggle + add/edit/remove custom % presets)
  * - 1 to 6 contiguous time-of-day parameter slots validated across 24.0 hours
  * - Configurable dosing step rounding (0.05 U, 0.1 U, 0.5 U)
  * - Mandatory Max Single Bolus Cap & BG unit-mismatch safety guardrails
@@ -50,8 +51,7 @@ export function getUnitConfig(bgUnit = 'mgdl') {
       isfMax: 30.0,
       defaultTrendMod: 0.8,
       defaultTrendRap: 1.7,
-      maxTrendMod: 6.7,
-      maxTrendRap: 10.0,
+      maxTrendShift: 10.0,
       placeholderTarget: '6.0',
       placeholderCorrAbove: '6.7',
       placeholderIsf: '3.0',
@@ -74,8 +74,7 @@ export function getUnitConfig(bgUnit = 'mgdl') {
     isfMax: 500,
     defaultTrendMod: 15,
     defaultTrendRap: 30,
-    maxTrendMod: 120,
-    maxTrendRap: 180,
+    maxTrendShift: 180,
     placeholderTarget: '110',
     placeholderCorrAbove: '120',
     placeholderIsf: '50',
@@ -93,7 +92,8 @@ export function convertBgNumber(val, fromUnit, toUnit) {
   if (fromUnit === toUnit) return val;
   if (val === '' || val === null || val === undefined) return '';
   const num = Number(val);
-  if (!Number.isFinite(num) || num <= 0) return '';
+  if (!Number.isFinite(num) || num < 0) return '';
+  if (num === 0) return 0;
   if (fromUnit === 'mgdl' && toUnit === 'mmol') {
     return Math.round((num / MMOL_CONVERSION) * 10) / 10;
   }
@@ -103,6 +103,13 @@ export function convertBgNumber(val, fromUnit, toUnit) {
   return val;
 }
 
+export function createDefaultReductionModes() {
+  return [
+    { id: 'walk', label: 'Walk', reductionPct: 25 },
+    { id: 'gym', label: 'Gym', reductionPct: 40 }
+  ];
+}
+
 /**
  * Blank-slate template for new users — intentionally contains NO pre-filled
  * ICR, ISF, Target, Correct Above, or Max Bolus values (#WeAreNotWaiting safety tenet).
@@ -110,7 +117,7 @@ export function convertBgNumber(val, fromUnit, toUnit) {
 export function createBlankProfile(bgUnit = 'mgdl') {
   const u = getUnitConfig(bgUnit);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     consentAccepted: false,
     consentTimestamp: null,
     setupCompleted: false,
@@ -129,17 +136,93 @@ export function createBlankProfile(bgUnit = 'mgdl') {
         correctAbove: ''
       }
     ],
+    // Section 2: Fat & Protein (FPU) — optional toggle
+    fpuEnabled: true,
     fpuScale: 0.50,
     fatTriggerG: 15,
     proteinTriggerG: 30,
     heavyFatThresholdG: 35,
     upfrontCarbFraction: 0.75,
-    trendModerateShift: u.defaultTrendMod,
-    trendRapidShift: u.defaultTrendRap,
-    walkReductionPct: 25,
-    gymReductionPct: 40,
+
+    // Section 3: CGM Trend Arrows — optional toggle + all 4 directions independent
+    cgmEnabled: true,
+    trendDownFastShift: u.defaultTrendRap,
+    trendDownShift: u.defaultTrendMod,
+    trendUpShift: u.defaultTrendMod,
+    trendUpFastShift: u.defaultTrendRap,
+
+    // Section 4: Custom Bolus Reduction Modes — optional toggle + editable presets
+    reductionModesEnabled: true,
+    reductionModes: createDefaultReductionModes(),
+
     reverseCorrection: true,
     updatedAt: null
+  };
+}
+
+/**
+ * Normalizes and migrates v1 or partial profiles cleanly to schemaVersion 2.
+ */
+export function normalizeProfile(raw) {
+  const bgUnit = raw?.bgUnit === 'mmol' ? 'mmol' : 'mgdl';
+  const base = createBlankProfile(bgUnit);
+  if (!raw || typeof raw !== 'object') return base;
+
+  const u = getUnitConfig(bgUnit);
+  const legacyMod = Number.isFinite(Number(raw.trendModerateShift)) ? Math.abs(Number(raw.trendModerateShift)) : u.defaultTrendMod;
+  const legacyRap = Number.isFinite(Number(raw.trendRapidShift)) ? Math.abs(Number(raw.trendRapidShift)) : u.defaultTrendRap;
+
+  let reductionModes = base.reductionModes;
+  if (Array.isArray(raw.reductionModes)) {
+    reductionModes = raw.reductionModes
+      .slice(0, 8)
+      .map((m, idx) => ({
+        id: String(m?.id || `mode_${idx + 1}`),
+        label: String(m?.label ?? '').slice(0, 24),
+        reductionPct: Number.isFinite(Number(m?.reductionPct))
+          ? Math.min(85, Math.max(0, Math.round(Math.abs(Number(m.reductionPct)))))
+          : 0
+      }));
+  } else if (raw.walkReductionPct !== undefined || raw.gymReductionPct !== undefined) {
+    reductionModes = [
+      {
+        id: 'walk',
+        label: 'Walk',
+        reductionPct: Math.min(85, Math.max(0, Number(raw.walkReductionPct ?? 25)))
+      },
+      {
+        id: 'gym',
+        label: 'Gym',
+        reductionPct: Math.min(85, Math.max(0, Number(raw.gymReductionPct ?? 40)))
+      }
+    ];
+  }
+
+  return {
+    ...base,
+    ...raw,
+    schemaVersion: 2,
+    bgUnit,
+    slots:
+      Array.isArray(raw.slots) && raw.slots.length >= 1 && raw.slots.length <= 6
+        ? raw.slots
+        : base.slots,
+    fpuEnabled: raw.fpuEnabled !== false,
+    cgmEnabled: raw.cgmEnabled !== false,
+    trendDownFastShift: Number.isFinite(Number(raw.trendDownFastShift))
+      ? Math.abs(Number(raw.trendDownFastShift))
+      : legacyRap,
+    trendDownShift: Number.isFinite(Number(raw.trendDownShift))
+      ? Math.abs(Number(raw.trendDownShift))
+      : legacyMod,
+    trendUpShift: Number.isFinite(Number(raw.trendUpShift))
+      ? Math.abs(Number(raw.trendUpShift))
+      : legacyMod,
+    trendUpFastShift: Number.isFinite(Number(raw.trendUpFastShift))
+      ? Math.abs(Number(raw.trendUpFastShift))
+      : legacyRap,
+    reductionModesEnabled: raw.reductionModesEnabled !== false,
+    reductionModes
   };
 }
 
@@ -316,6 +399,20 @@ export function validateClinicalProfile(settings) {
     }
   }
 
+  if (settings.reductionModesEnabled !== false && Array.isArray(settings.reductionModes)) {
+    for (let i = 0; i < settings.reductionModes.length; i++) {
+      const m = settings.reductionModes[i];
+      const lbl = String(m?.label ?? '').trim();
+      const pct = Number(m?.reductionPct);
+      if (!lbl) {
+        return { valid: false, reason: `Reduction Mode ${i + 1}: Enter a mode name (or remove the blank mode).` };
+      }
+      if (!Number.isFinite(pct) || pct < 0 || pct > 85) {
+        return { valid: false, reason: `Reduction Mode "${lbl}": Enter a reduction between 0% and 85%.` };
+      }
+    }
+  }
+
   return { valid: true, reason: 'Profile ready.' };
 }
 
@@ -326,8 +423,8 @@ export function detectTimeSlotId(date = new Date(), settings) {
 
   const nowH = date.getHours() + date.getMinutes() / 60;
   for (const s of slots) {
-    const start = (((Number(s.startHour) % 24) + 24) % 24);
-    const end = (((Number(s.endHour) % 24) + 24) % 24);
+    const start = ((Number(s.startHour) % 24) + 24) % 24;
+    const end = ((Number(s.endHour) % 24) + 24) % 24;
     if (start < end) {
       if (nowH >= start && nowH < end) return s.id;
     } else if (start > end) {
@@ -343,14 +440,17 @@ export function floorToStep(units, stepU = 0.05) {
   return Math.floor(Math.max(0, units) * inv + 1e-9) / inv;
 }
 
+/**
+ * Returns the 30-minute projected BG shift for any of the 4 non-flat CGM arrows.
+ * If `cgmEnabled` is false, always returns 0.
+ */
 export function getTrendDelta(trend, settings) {
-  const u = getUnitConfig(settings?.bgUnit);
-  const mod = Number.isFinite(Number(settings?.trendModerateShift)) ? Number(settings.trendModerateShift) : u.defaultTrendMod;
-  const rap = Number.isFinite(Number(settings?.trendRapidShift)) ? Number(settings.trendRapidShift) : u.defaultTrendRap;
-  if (trend === 'down_fast') return -rap;
-  if (trend === 'down') return -mod;
-  if (trend === 'up') return mod;
-  if (trend === 'up_fast') return rap;
+  if (settings?.cgmEnabled === false) return 0;
+  const norm = normalizeProfile(settings);
+  if (trend === 'down_fast') return -Math.abs(Number(norm.trendDownFastShift) || 0);
+  if (trend === 'down') return -Math.abs(Number(norm.trendDownShift) || 0);
+  if (trend === 'up') return Math.abs(Number(norm.trendUpShift) || 0);
+  if (trend === 'up_fast') return Math.abs(Number(norm.trendUpFastShift) || 0);
   return 0;
 }
 
@@ -379,22 +479,27 @@ export function detectBgUnitMismatchWarning(bg, bgUnit = 'mgdl') {
   return '';
 }
 
-export function calculateBolus(inputs, settings) {
-  const bgUnit = settings?.bgUnit === 'mmol' ? 'mmol' : 'mgdl';
+export function calculateBolus(inputs, rawSettings) {
+  const settings = normalizeProfile(rawSettings);
+  const bgUnit = settings.bgUnit;
   const u = getUnitConfig(bgUnit);
-  const stepU = [0.05, 0.1, 0.5].includes(Number(settings?.bolusStepU)) ? Number(settings.bolusStepU) : 0.05;
-  const maxBolusU = Math.max(0, Number(settings?.maxBolusU) || 0);
+  const stepU = [0.05, 0.1, 0.5].includes(Number(settings.bolusStepU)) ? Number(settings.bolusStepU) : 0.05;
+  const maxBolusU = Math.max(0, Number(settings.maxBolusU) || 0);
+
+  const fpuEnabled = settings.fpuEnabled !== false;
+  const cgmEnabled = settings.cgmEnabled !== false;
+  const reductionModesEnabled = settings.reductionModesEnabled !== false;
 
   const bg = Math.max(0, Number(inputs.bg) || 0);
   const iob = Math.max(0, Number(inputs.iob) || 0);
   const carbs = Math.max(0, Number(inputs.carbs) || 0);
-  const fat = Math.max(0, Number(inputs.fat) || 0);
-  const protein = Math.max(0, Number(inputs.protein) || 0);
-  const activity = inputs.activity || 'none'; // 'none' | 'walk' | 'gym'
-  const trend = TREND_OPTIONS.some(t => t.id === inputs.trend) ? inputs.trend : 'flat';
+  const fat = fpuEnabled ? Math.max(0, Number(inputs.fat) || 0) : 0;
+  const protein = fpuEnabled ? Math.max(0, Number(inputs.protein) || 0) : 0;
+
+  const trend = cgmEnabled && TREND_OPTIONS.some(t => t.id === inputs.trend) ? inputs.trend : 'flat';
   const trendMeta = TREND_OPTIONS.find(t => t.id === trend) || TREND_OPTIONS[2];
 
-  const slots = Array.isArray(settings?.slots) && settings.slots.length >= 1 ? settings.slots : createBlankProfile(bgUnit).slots;
+  const slots = settings.slots;
   const rawSlot = slots.find(s => s.id === inputs.slotId) || slots[0];
   const slot = {
     ...rawSlot,
@@ -404,12 +509,17 @@ export function calculateBolus(inputs, settings) {
     correctAbove: Math.max(0, Number(rawSlot.correctAbove) || (bgUnit === 'mmol' ? 6.7 : 120))
   };
 
-  const walkRed = Math.min(90, Math.max(0, Number(settings?.walkReductionPct ?? 25)));
-  const gymRed = Math.min(90, Math.max(0, Number(settings?.gymReductionPct ?? 40)));
-  const actMult =
-    activity === 'gym' ? (100 - gymRed) / 100 :
-    activity === 'walk' ? (100 - walkRed) / 100 :
-    1.0;
+  // Flexible Reduction Modes
+  const activeModeObj =
+    reductionModesEnabled && inputs.activity && inputs.activity !== 'none'
+      ? settings.reductionModes.find(m => m.id === inputs.activity) || null
+      : null;
+  const activeReductionPct = activeModeObj
+    ? Math.min(85, Math.max(0, Number(activeModeObj.reductionPct) || 0))
+    : 0;
+  const activeModeLabel = activeModeObj ? activeModeObj.label : 'Rest';
+  const activityId = activeModeObj ? activeModeObj.id : 'none';
+  const actMult = (100 - activeReductionPct) / 100;
 
   // Pańkowska / Katie Bartel FPU math
   const fatKcal = fat * 9;
@@ -418,14 +528,15 @@ export function calculateBolus(inputs, settings) {
   const fpus = fpKcal / 100;
   const fullWarsawCarbs = fpus * 10;
 
-  const fatTriggerG = Number.isFinite(Number(settings?.fatTriggerG)) ? Number(settings.fatTriggerG) : 15;
-  const proteinTriggerG = Number.isFinite(Number(settings?.proteinTriggerG)) ? Number(settings.proteinTriggerG) : 30;
-  const heavyFatThresholdG = Number.isFinite(Number(settings?.heavyFatThresholdG)) ? Number(settings.heavyFatThresholdG) : 35;
-  const fpuScale = Number.isFinite(Number(settings?.fpuScale)) ? Number(settings.fpuScale) : 0.50;
-  const upfrontCarbFraction = Number.isFinite(Number(settings?.upfrontCarbFraction)) ? Number(settings.upfrontCarbFraction) : 0.75;
-  const reverseCorrection = settings?.reverseCorrection !== false;
+  const fatTriggerG = Number.isFinite(Number(settings.fatTriggerG)) ? Number(settings.fatTriggerG) : 15;
+  const proteinTriggerG = Number.isFinite(Number(settings.proteinTriggerG)) ? Number(settings.proteinTriggerG) : 30;
+  const heavyFatThresholdG = Number.isFinite(Number(settings.heavyFatThresholdG)) ? Number(settings.heavyFatThresholdG) : 35;
+  const fpuScale = Number.isFinite(Number(settings.fpuScale)) ? Number(settings.fpuScale) : 0.50;
+  const upfrontCarbFraction = Number.isFinite(Number(settings.upfrontCarbFraction)) ? Number(settings.upfrontCarbFraction) : 0.75;
+  const reverseCorrection = settings.reverseCorrection !== false;
 
   const shouldExtend =
+    fpuEnabled &&
     fpus >= 0.5 &&
     (fat >= fatTriggerG ||
       protein >= proteinTriggerG ||
@@ -440,7 +551,7 @@ export function calculateBolus(inputs, settings) {
 
   // 30-Minute Projected BG & Correction Math
   const trendDelta = getTrendDelta(trend, settings);
-  const hasBgOrTrend = bg > 0 || trend !== 'flat';
+  const hasBgOrTrend = bg > 0 || (cgmEnabled && trend !== 'flat' && trendDelta !== 0);
   const baselineBgForTrend = bg > 0 ? bg : slot.target;
   const rawProj = baselineBgForTrend + trendDelta;
   const projectedBg = hasBgOrTrend
@@ -453,6 +564,7 @@ export function calculateBolus(inputs, settings) {
     : (iob > 0 ? -iob : 0);
   const trendAdjustmentU = corrU - baseCorrU;
 
+  // Apply custom reduction mode cleanly to positive net correction too? Wait: note how effectiveCarbs already scaled meal carbs by actMult!
   const unroundedTotalU = Math.max(0, rawMealU + corrU);
   const uncappedBolusU = floorToStep(unroundedTotalU, stepU);
   const isCappedByMaxBolus = maxBolusU > 0 && uncappedBolusU > maxBolusU;
@@ -512,7 +624,7 @@ export function calculateBolus(inputs, settings) {
     trend === 'down' ||
     trend === 'down_fast' ||
     (projectedBg > 0 && projectedBg < u.cautionBg) ||
-    fat >= heavyFatThresholdG ||
+    (fpuEnabled && fat >= heavyFatThresholdG) ||
     (carbs > 0 && carbs < 10)
   ) {
     preBolusNote = '0 min (Bolus at first bite)';
@@ -535,7 +647,7 @@ export function calculateBolus(inputs, settings) {
   }
 
   const trendSafetyNote =
-    trend === 'up' || trend === 'up_fast'
+    cgmEnabled && (trend === 'up' || trend === 'up_fast') && trendDelta > 0
       ? 'Skip upward trend arrows within 30 min of low-rescue carbs.'
       : '';
 
@@ -544,6 +656,9 @@ export function calculateBolus(inputs, settings) {
     unitConfig: u,
     stepU,
     maxBolusU,
+    fpuEnabled,
+    cgmEnabled,
+    reductionModesEnabled,
     bg,
     projectedBg,
     trend,
@@ -556,9 +671,9 @@ export function calculateBolus(inputs, settings) {
     carbs,
     fat,
     protein,
-    activity,
-    walkReductionPct: walkRed,
-    gymReductionPct: gymRed,
+    activity: activityId,
+    activeModeLabel,
+    activeReductionPct,
     slot,
     actMult,
     fatKcal: Math.round(fatKcal),

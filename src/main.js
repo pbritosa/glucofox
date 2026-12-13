@@ -6,6 +6,7 @@ import {
   formatBgNumber,
   convertBgNumber,
   createBlankProfile,
+  normalizeProfile,
   formatSlotFullLabel,
   formatSlotCompactRange,
   getSlotDurationHours,
@@ -30,11 +31,16 @@ import {
   exportProfileAsJsonFile,
   parseImportedProfileJson
 } from './storage.js';
+import {
+  renderReadMeSummaryCardHtml,
+  renderResourcesLibraryViewHtml
+} from './resources.js';
 
 const initialProfile = loadLocalProfile();
 
 const state = {
-  view: 'calc', // 'calc' | 'settings'
+  view: 'calc', // 'calc' | 'resources' | 'settings'
+  resourceReturnView: 'calc', // 'calc' | 'settings'
   theme: localStorage.getItem('glucofox_theme') || 'auto',
   settings: initialProfile,
   driveUser: getSavedDriveUserMeta(),
@@ -68,8 +74,9 @@ let toastTimer = null;
 let toastMsg = '';
 
 const ICONS = {
-  settings: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-  back: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`,
+  calc: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>`,
+  book: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`,
+  settings: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
   trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`,
   refresh: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
   formula: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="3"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="10" y2="15"/><line x1="14" y1="15" x2="16" y2="15"/></svg>`,
@@ -112,7 +119,7 @@ function isProfileUnlocked() {
 
 function formatTrendPillState(res) {
   const uLbl = res.unitConfig.label;
-  if (res.trend === 'flat') {
+  if (!res.cgmEnabled || res.trend === 'flat') {
     return {
       cls: 'trend-proj-pill',
       text: res.bg > 0 ? `→ Steady (${formatBgNumber(res.bg, res.bgUnit)} ${uLbl})` : '→ Steady (0 shift)'
@@ -125,7 +132,9 @@ function formatTrendPillState(res) {
       ? 'trend-proj-pill is-low'
       : res.trendDelta > 0
       ? 'trend-proj-pill is-up'
-      : 'trend-proj-pill is-down';
+      : res.trendDelta < 0
+      ? 'trend-proj-pill is-down'
+      : 'trend-proj-pill';
   const text =
     res.bg > 0
       ? `${res.trendArrow} 30m proj ${formatBgNumber(res.projectedBg, res.bgUnit)} ${uLbl} (${signU} U)`
@@ -194,7 +203,7 @@ function getStatusPillHtml(res) {
 }
 
 function getCorrSummaryStr(res) {
-  if (res.bg <= 0 && res.trend === 'flat' && res.iob <= 0) return '';
+  if (!res.hasBgOrTrend && res.iob <= 0) return '';
   if (res.corrU > 0) return ` · Corr +${res.corrU.toFixed(2)} U`;
   if (res.corrU < 0) return ` · RevCorr ${res.corrU.toFixed(2)} U`;
   return ' · 0 Corr';
@@ -242,7 +251,10 @@ function renderConsentGateView() {
   `;
 }
 
-function renderTopBar(isOnboardingSetup = false) {
+function renderTopHeaderAndMenu(isOnboardingSetup = false) {
+  const u = getUnitConfig(state.settings.bgUnit);
+  const driveConnected = hasActiveDriveToken() && state.driveUser;
+
   if (isOnboardingSetup) {
     return `
       <div class="top-bar">
@@ -250,25 +262,16 @@ function renderTopBar(isOnboardingSetup = false) {
           <img src="./icon-192.png" alt="GlucoFox" class="brand-fox-img" />
           <span class="brand-title">GlucoFox Setup</span>
         </div>
-        <span class="badge badge-amber">Required First Run</span>
+        <div class="nav-actions">
+          ${state.view === 'resources' ? `
+            <button type="button" class="btn-recalc" style="padding:7px 12px; font-size:12.5px;" data-action="nav" data-target="settings">&larr; Back to Setup</button>
+          ` : `
+            <button type="button" class="btn-ghost" style="padding:7px 11px; font-size:12px;" data-action="open-resources" data-topic="top">${ICONS.book} Resources</button>
+          `}
+        </div>
       </div>
     `;
   }
-
-  if (state.view !== 'calc') {
-    return `
-      <div class="top-bar">
-        <button type="button" class="icon-circle-btn" data-action="nav" data-target="calc" aria-label="Back">${ICONS.back}</button>
-        <div style="font-size:17px; font-weight:700;">Settings &amp; Zero-Custody Sync</div>
-        <div style="width:38px;"></div>
-      </div>
-    `;
-  }
-
-  const u = getUnitConfig(state.settings.bgUnit);
-  const avatar = state.driveUser?.picture
-    ? `<img src="${escapeHtml(state.driveUser.picture)}" alt="Profile" class="avatar-img" referrerpolicy="no-referrer" />`
-    : ICONS.settings;
 
   return `
     <div class="top-bar">
@@ -278,14 +281,34 @@ function renderTopBar(isOnboardingSetup = false) {
         <span class="badge badge-blue" style="font-size:11px; padding:2px 8px;">${u.label}</span>
       </div>
       <div class="nav-actions">
-        <button type="button" class="icon-circle-btn" data-action="nav" data-target="settings" title="Settings & Sync">${avatar}</button>
+        ${state.driveUser ? `
+          <button type="button" class="icon-circle-btn" data-action="nav" data-target="settings" title="${driveConnected ? 'Google Drive Synced' : 'Settings & Sync'}">
+            ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" alt="Profile" class="avatar-img" referrerpolicy="no-referrer" />` : '🦊'}
+          </button>
+        ` : `
+          <span class="badge badge-green" style="font-size:11px; padding:3px 9px;">Zero-Custody</span>
+        `}
       </div>
     </div>
+
+    <!-- Primary 3-Tab Main App Menu -->
+    <nav class="main-menu-strip" aria-label="Main navigation">
+      <button type="button" class="menu-tab-btn ${state.view === 'calc' ? 'active' : ''}" data-action="nav" data-target="calc">
+        ${ICONS.calc} Calculator
+      </button>
+      <button type="button" class="menu-tab-btn ${state.view === 'resources' ? 'active' : ''}" data-action="nav" data-target="resources">
+        ${ICONS.book} Resources
+      </button>
+      <button type="button" class="menu-tab-btn ${state.view === 'settings' ? 'active' : ''}" data-action="nav" data-target="settings">
+        ${ICONS.settings} Settings
+      </button>
+    </nav>
   `;
 }
 
 function renderCalculatorView() {
-  const res = calculateBolus(state.inputs, state.settings);
+  const s = state.settings;
+  const res = calculateBolus(state.inputs, s);
   const u = res.unitConfig;
   const statusPill = getStatusPillHtml(res);
   const trendPill = formatTrendPillState(res);
@@ -295,7 +318,8 @@ function renderCalculatorView() {
   for (let h = 0; h <= maxAxisH; h++) ticks.push(`<span>${h}h</span>`);
 
   const corrStr = getCorrSummaryStr(res);
-  const slotCount = state.settings.slots.length;
+  const slotCount = s.slots.length;
+  const showReductionBar = s.reductionModesEnabled !== false && Array.isArray(s.reductionModes) && s.reductionModes.length > 0;
 
   return `
     <!-- Input Card -->
@@ -308,10 +332,10 @@ function renderCalculatorView() {
       <!-- Flexible 1..6 Time Slot Selector -->
       ${slotCount > 1 ? `
         <div class="pill-strip-dynamic">
-          ${state.settings.slots.map(s => `
-            <button type="button" class="pill-btn ${state.inputs.slotId === s.id ? 'selected' : ''}" data-action="pick-slot" data-slot="${s.id}">
-              <span class="slot-range-lbl">${escapeHtml(formatSlotCompactRange(s, slotCount))}</span><br/>
-              <span class="slot-ratio-sub" style="font-weight:500; opacity:0.8;">1:${s.icr} · ${s.isf}</span>
+          ${s.slots.map(slot => `
+            <button type="button" class="pill-btn ${state.inputs.slotId === slot.id ? 'selected' : ''}" data-action="pick-slot" data-slot="${slot.id}">
+              <span class="slot-range-lbl">${escapeHtml(formatSlotCompactRange(slot, slotCount))}</span><br/>
+              <span class="slot-ratio-sub" style="font-weight:500; opacity:0.8;">1:${slot.icr} · ${slot.isf}</span>
             </button>
           `).join('')}
         </div>
@@ -345,24 +369,26 @@ function renderCalculatorView() {
         ${res.unitMismatchWarning ? `<div class="alert-banner alert-rose">🛑 ${escapeHtml(res.unitMismatchWarning)}</div>` : ''}
       </div>
 
-      <!-- 5-Arrow CGM Trend Selector -->
-      <div class="trend-header-row">
-        <span>CGM trend arrow</span>
-        <span id="trend-proj-label" class="${trendPill.cls}">${escapeHtml(trendPill.text)}</span>
-      </div>
-      <div class="trend-strip">
-        ${TREND_OPTIONS.map(t => `
-          <button type="button" class="trend-btn ${state.inputs.trend === t.id ? 'selected' : ''}" data-action="pick-trend" data-trend="${t.id}" title="${escapeHtml(t.fullLabel)}">
-            <span class="trend-arrow-glyph">${t.arrow}</span>
-            <span class="trend-sub-lbl">${escapeHtml(t.shortLabel)}</span>
-          </button>
-        `).join('')}
-      </div>
-      <div id="trend-safety-wrap">
-        ${res.trendSafetyNote ? `<div class="alert-banner alert-amber">⚠️ ${escapeHtml(res.trendSafetyNote)}</div>` : ''}
-      </div>
+      <!-- Optional 5-Arrow CGM Trend Selector -->
+      ${s.cgmEnabled !== false ? `
+        <div class="trend-header-row">
+          <span>CGM trend arrow</span>
+          <span id="trend-proj-label" class="${trendPill.cls}">${escapeHtml(trendPill.text)}</span>
+        </div>
+        <div class="trend-strip">
+          ${TREND_OPTIONS.map(t => `
+            <button type="button" class="trend-btn ${state.inputs.trend === t.id ? 'selected' : ''}" data-action="pick-trend" data-trend="${t.id}" title="${escapeHtml(t.fullLabel)}">
+              <span class="trend-arrow-glyph">${t.arrow}</span>
+              <span class="trend-sub-lbl">${escapeHtml(t.shortLabel)}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div id="trend-safety-wrap">
+          ${res.trendSafetyNote ? `<div class="alert-banner alert-amber">⚠️ ${escapeHtml(res.trendSafetyNote)}</div>` : ''}
+        </div>
+      ` : ''}
 
-      <!-- Stacked Carbs / Fats / Proteins Wells -->
+      <!-- Total Carbohydrates Well -->
       <div class="input-well" data-focus-input="in-carbs">
         <div class="macro-badge-icon" style="background:var(--blue-soft); color:var(--blue);">🌾</div>
         <div class="well-body">
@@ -374,35 +400,45 @@ function renderCalculatorView() {
         </div>
       </div>
 
-      <div class="input-well" data-focus-input="in-fat">
-        <div class="macro-badge-icon" style="background:var(--amber-soft); color:var(--amber);">🥑</div>
-        <div class="well-body">
-          <span class="well-label">Fats</span>
-          <div class="well-input-wrap">
-            <input id="in-fat" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.fat)}" />
-            <span class="well-unit">g</span>
+      <!-- Optional Fat & Protein Wells -->
+      ${s.fpuEnabled !== false ? `
+        <div class="input-well" data-focus-input="in-fat">
+          <div class="macro-badge-icon" style="background:var(--amber-soft); color:var(--amber);">🥑</div>
+          <div class="well-body">
+            <span class="well-label">Fats</span>
+            <div class="well-input-wrap">
+              <input id="in-fat" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.fat)}" />
+              <span class="well-unit">g</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="input-well" data-focus-input="in-protein">
-        <div class="macro-badge-icon" style="background:var(--green-soft); color:var(--green);">🥩</div>
-        <div class="well-body">
-          <span class="well-label">Proteins</span>
-          <div class="well-input-wrap">
-            <input id="in-protein" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.protein)}" />
-            <span class="well-unit">g</span>
+        <div class="input-well" data-focus-input="in-protein">
+          <div class="macro-badge-icon" style="background:var(--green-soft); color:var(--green);">🥩</div>
+          <div class="well-body">
+            <span class="well-label">Proteins</span>
+            <div class="well-input-wrap">
+              <input id="in-protein" class="well-input" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="0.0" value="${escapeHtml(state.inputs.protein)}" />
+              <span class="well-unit">g</span>
+            </div>
           </div>
         </div>
-      </div>
+      ` : ''}
 
-      <!-- Planned Activity Strip -->
-      <div class="smart-entry-label">Planned activity within 2 hours</div>
-      <div class="pill-strip" style="margin-bottom:0;">
-        <button type="button" class="pill-btn ${state.inputs.activity === 'none' ? 'selected' : ''}" data-action="pick-act" data-act="none">Rest</button>
-        <button type="button" class="pill-btn ${state.inputs.activity === 'walk' ? 'selected' : ''}" data-action="pick-act" data-act="walk">Walk</button>
-        <button type="button" class="pill-btn ${state.inputs.activity === 'gym' ? 'selected' : ''}" data-action="pick-act" data-act="gym">Gym</button>
-      </div>
+      <!-- Optional Flexible Bolus Reduction Modes Strip -->
+      ${showReductionBar ? `
+        <div class="smart-entry-label">Bolus reduction mode (activity / sensitivity)</div>
+        <div class="pill-strip-dynamic" style="margin-bottom:0;">
+          <button type="button" class="pill-btn ${res.activity === 'none' ? 'selected' : ''}" data-action="pick-act" data-act="none">
+            Rest<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">0%</span>
+          </button>
+          ${s.reductionModes.map(m => `
+            <button type="button" class="pill-btn ${res.activity === m.id ? 'selected' : ''}" data-action="pick-act" data-act="${escapeHtml(m.id)}">
+              ${escapeHtml(m.label)}<br/><span style="font-weight:500; opacity:0.8; font-size:10.5px;">&minus;${m.reductionPct}%</span>
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
     </div>
 
     <!-- Clear & Sync Time Action Row -->
@@ -425,6 +461,11 @@ function renderCalculatorView() {
 
 function renderResultCardInner(res, corrStr, statusPill, ticks) {
   const u = res.unitConfig;
+  const fpuSubStr = res.fpuEnabled
+    ? ` (${res.fpus.toFixed(2)} FPUs${res.shouldExtend ? ` &rarr; +${res.scaledFpuCarbs}g @ ${Math.round(state.settings.fpuScale * 100)}%` : ' · Normal'})`
+    : '';
+  const actSubStr = res.activeReductionPct > 0 ? ` · ${escapeHtml(res.activeModeLabel)} −${res.activeReductionPct}%` : '';
+
   return `
     <div class="card">
       <div class="card-header-row">
@@ -443,7 +484,7 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
         <span class="hero-bolus-unit">U</span>
       </div>
       <div class="hero-sub">
-        Effective carbs: <b>${res.effectiveCarbs} g</b> (${res.fpus.toFixed(2)} FPUs${res.shouldExtend ? ` &rarr; +${res.scaledFpuCarbs}g @ ${Math.round(state.settings.fpuScale * 100)}%` : ' · Normal'})${corrStr}
+        Effective carbs: <b>${res.effectiveCarbs} g</b>${fpuSubStr}${actSubStr}${corrStr}
       </div>
 
       <div class="split-section">
@@ -476,7 +517,7 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
         <div>
           <div class="section-caps">ABSORPTION</div>
           <div class="stat-val">${res.extendHours > 0 ? (res.fpus >= 4 ? `${res.extendHours}–8 h` : `${res.extendHours.toFixed(1)} h`) : 'Normal'}</div>
-          <div class="stat-sub">${res.fpKcal} FP kcal</div>
+          <div class="stat-sub">${res.fpuEnabled ? `${res.fpKcal} FP kcal` : 'FPU Off'}</div>
         </div>
         <div>
           <div class="section-caps">IMMEDIATE</div>
@@ -519,9 +560,32 @@ function readDraftSlotsFromDom() {
   return draft;
 }
 
+function readDraftReductionModesFromDom() {
+  const rows = document.querySelectorAll('.mode-editor-row');
+  if (rows.length === 0) return state.settings.reductionModes;
+  const draft = structuredClone(state.settings.reductionModes);
+  document.querySelectorAll('.set-mode-label').forEach(el => {
+    const idx = Number(el.dataset.idx);
+    if (draft[idx]) draft[idx].label = el.value.slice(0, 24);
+  });
+  document.querySelectorAll('.set-mode-pct').forEach(el => {
+    const idx = Number(el.dataset.idx);
+    const raw = String(el.value).trim().replace(',', '.');
+    if (draft[idx] && raw !== '') {
+      const n = Math.abs(Number(raw));
+      if (Number.isFinite(n)) draft[idx].reductionPct = Math.min(85, Math.max(0, Math.round(n)));
+    }
+  });
+  return draft;
+}
+
 function syncDraftSettingsFromDom() {
-  const draftSlots = readDraftSlotsFromDom();
-  state.settings.slots = draftSlots;
+  if (document.querySelectorAll('.set-slot-in').length > 0) {
+    state.settings.slots = readDraftSlotsFromDom();
+  }
+  if (document.querySelectorAll('.mode-editor-row').length > 0) {
+    state.settings.reductionModes = readDraftReductionModesFromDom();
+  }
 
   const maxBEl = document.getElementById('set-maxBolus');
   if (maxBEl) {
@@ -536,14 +600,20 @@ function syncDraftSettingsFromDom() {
   if (fpuEl && fpuEl.value.trim() !== '') state.settings.fpuScale = Math.abs(Number(fpuEl.value.replace(',', '.'))) / 100;
   const hvyEl = document.getElementById('set-heavyFat');
   if (hvyEl && hvyEl.value.trim() !== '') state.settings.heavyFatThresholdG = Math.abs(Number(hvyEl.value.replace(',', '.')));
-  const modEl = document.getElementById('set-trendMod');
-  if (modEl && modEl.value.trim() !== '') state.settings.trendModerateShift = Math.abs(Number(modEl.value.replace(',', '.')));
-  const rapEl = document.getElementById('set-trendRap');
-  if (rapEl && rapEl.value.trim() !== '') state.settings.trendRapidShift = Math.abs(Number(rapEl.value.replace(',', '.')));
-  const walkEl = document.getElementById('set-walkRed');
-  if (walkEl && walkEl.value.trim() !== '') state.settings.walkReductionPct = Math.min(90, Math.max(0, Math.abs(Number(walkEl.value.replace(',', '.')))));
-  const gymEl = document.getElementById('set-gymRed');
-  if (gymEl && gymEl.value.trim() !== '') state.settings.gymReductionPct = Math.min(90, Math.max(0, Math.abs(Number(gymEl.value.replace(',', '.')))));
+
+  const mapTrend = [
+    ['set-trendDown', 'trendDownShift'],
+    ['set-trendDownFast', 'trendDownFastShift'],
+    ['set-trendUp', 'trendUpShift'],
+    ['set-trendUpFast', 'trendUpFastShift']
+  ];
+  mapTrend.forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (el && el.value.trim() !== '') {
+      const n = Math.abs(Number(el.value.replace(',', '.')));
+      if (Number.isFinite(n)) state.settings[key] = n;
+    }
+  });
 }
 
 function updateScheduleCheckInPlace() {
@@ -572,7 +642,7 @@ function renderSettingsView(isOnboardingSetup = false) {
   return `
     ${isOnboardingSetup ? `
       <div class="alert-banner alert-blue" style="margin-bottom:0;">
-        <b>Blank-Slate Safety Policy:</b> GlucoFox never pre-fills insulin ratios. Enter your clinician-prescribed values and Max Single Bolus cap below to unlock the calculator.
+        <b>Blank-Slate Safety Policy:</b> GlucoFox never pre-fills stranger insulin ratios. Read the quick summary below, then enter your personal ratios and Max Single Bolus cap to unlock the calculator.
       </div>
     ` : ''}
 
@@ -606,7 +676,7 @@ function renderSettingsView(isOnboardingSetup = false) {
         </div>
       ` : `
         <button type="button" class="btn-ghost" style="width:100%; margin-bottom:8px; color:var(--text-primary);" data-action="connect-drive">
-          ${ICONS.google} Connect Personal Google Drive (Zero-Custody)
+          ${ICONS.google} Sign in with Google &amp; Sync Personal Drive
         </button>
       `}
 
@@ -616,18 +686,23 @@ function renderSettingsView(isOnboardingSetup = false) {
       </div>
       <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
 
-      <div style="margin-top:10px;">
-        <button type="button" style="background:none; border:none; padding:0; color:var(--text-secondary); font-size:11.5px; cursor:pointer; text-decoration:underline;" data-action="toggle-client-id">
-          ${state.showClientIdEditor || !clientId ? '▾ Self-Hosting: Google OAuth Web Client ID' : '▸ Self-Hosting: Google OAuth Web Client ID (Configured)'}
-        </button>
-        ${state.showClientIdEditor ? `
-          <div style="margin-top:8px; display:flex; gap:6px;">
-            <input id="in-custom-client-id" class="text-input" type="text" placeholder="xxxx.apps.googleusercontent.com" value="${escapeHtml(localStorage.getItem('glucofox_custom_google_client_id') || '')}" style="font-size:16px; padding:8px 10px;" />
-            <button type="button" class="btn-recalc" data-action="save-client-id">Save</button>
-          </div>
-        ` : ''}
-      </div>
+      ${!clientId || state.showClientIdEditor ? `
+        <div style="margin-top:10px;">
+          <button type="button" style="background:none; border:none; padding:0; color:var(--text-secondary); font-size:11.5px; cursor:pointer; text-decoration:underline;" data-action="toggle-client-id">
+            ▾ Advanced / Self-Hosting: Custom Google OAuth Web Client ID
+          </button>
+          ${state.showClientIdEditor ? `
+            <div style="margin-top:8px; display:flex; gap:6px;">
+              <input id="in-custom-client-id" class="text-input" type="text" placeholder="xxxx.apps.googleusercontent.com" value="${escapeHtml(localStorage.getItem('glucofox_custom_google_client_id') || '')}" style="font-size:16px; padding:8px 10px;" />
+              <button type="button" class="btn-recalc" data-action="save-client-id">Save</button>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
     </div>
+
+    <!-- Read Me Summary Card (Directly Above Units, Step Size & Safety Cap) -->
+    ${renderReadMeSummaryCardHtml()}
 
     <!-- Core Safety, Units & Step Increment -->
     <div class="card">
@@ -653,27 +728,39 @@ function renderSettingsView(isOnboardingSetup = false) {
           🛑 Max Single Bolus Safety Cap (U) — Required
         </label>
         <div style="font-size:11.5px; color:var(--text-secondary); margin:2px 0 6px;">
-          Hard ceiling to protect against carb/BG entry typos (match your pump's Max Bolus setting).
+          Hard ceiling to protect against carb or BG typos (match your pump's Max Bolus setting).
         </div>
         <input id="set-maxBolus" class="text-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 10" value="${escapeHtml(s.maxBolusU)}" style="font-weight:800;" />
       </div>
     </div>
 
-    <!-- 1 to 6 Time-of-Day Parameter Slots -->
-    <div class="card">
+    <!-- =================================================================== -->
+    <!-- SECTION 1 OF 4: Core Time-of-Day Insulin Schedule (Required)        -->
+    <!-- =================================================================== -->
+    <div class="card param-section-card param-sec-blue">
+      <div class="section-eyebrow eyebrow-blue">PARAMETER SECTION 1 OF 4 &middot; REQUIRED</div>
       <div class="card-header-row" style="margin-bottom:4px;">
-        <span class="card-title">Time-of-Day Schedule (${s.slots.length}/6)</span>
+        <span class="card-title">Time-of-Day Insulin Ratios (${s.slots.length}/6)</span>
         ${s.slots.length < 6 ? `
           <button type="button" class="btn-recalc" style="padding:6px 11px; font-size:12px;" data-action="add-slot">+ Add Slot</button>
         ` : ''}
       </div>
-      <p style="font-size:12px; color:var(--text-secondary); margin:0 0 12px;">Use 1 all-day slot or split into up to 6 slots totaling 24 hours.</p>
+
+      <div class="section-explainer-box">
+        <b>What these numbers mean:</b> Enter the ratios prescribed by your diabetes care team. You can keep <b>1 All-Day (24h)</b> slot or split your day into up to <b>6 time blocks</b> (for example, stronger morning ratios).
+        <ul class="explainer-bullets">
+          <li><b>ICR (g/U):</b> Grams of total carbohydrate covered by 1 unit of insulin.</li>
+          <li><b>ISF (${u.isfLabel}):</b> How much 1 unit lowers your blood sugar.</li>
+          <li><b>Target &amp; Correct &gt; (${u.label}):</b> Your goal blood sugar, and the threshold above which positive correction insulin begins.</li>
+        </ul>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="overview">Read deeper Core Ratios guide &rarr;</button>
+      </div>
 
       ${s.slots.map((slot, idx) => {
         const durH = getSlotDurationHours(slot.startHour, slot.endHour, s.slots.length);
         const durStr = Number.isInteger(durH) ? `${durH}h` : `${durH.toFixed(1)}h`;
         return `
-          <div style="background:var(--bg-well); border-radius:12px; padding:11px 12px; margin-bottom:9px;">
+          <div style="background:var(--bg-well); border-radius:12px; padding:11px 12px; margin-bottom:10px;">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;">
               <span style="font-weight:700; font-size:12.5px; color:var(--blue);">Slot ${idx + 1}</span>
               <div style="display:flex; align-items:center; gap:6px;">
@@ -704,20 +791,20 @@ function renderSettingsView(isOnboardingSetup = false) {
 
             <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; font-size:11.5px;">
               <div>
-                <label style="color:var(--text-secondary); font-weight:600;">ICR (g/U)</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="icr" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIcr}" value="${escapeHtml(slot.icr)}" style="padding:8px 10px; margin-top:3px; font-weight:700;" />
+                <label class="param-field-lbl">ICR (g/U)</label>
+                <input class="text-input set-slot-in" data-idx="${idx}" data-field="icr" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIcr}" value="${escapeHtml(slot.icr)}" style="padding:8px 10px; font-weight:700;" />
               </div>
               <div>
-                <label style="color:var(--text-secondary); font-weight:600;">ISF (${u.isfLabel})</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="isf" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIsf}" value="${escapeHtml(slot.isf)}" style="padding:8px 10px; margin-top:3px; font-weight:700;" />
+                <label class="param-field-lbl">ISF (${u.isfLabel})</label>
+                <input class="text-input set-slot-in" data-idx="${idx}" data-field="isf" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderIsf}" value="${escapeHtml(slot.isf)}" style="padding:8px 10px; font-weight:700;" />
               </div>
               <div>
-                <label style="color:var(--text-secondary); font-weight:600;">Target (${u.label})</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderTarget}" value="${escapeHtml(slot.target)}" style="padding:8px 10px; margin-top:3px; font-weight:700;" />
+                <label class="param-field-lbl">Target (${u.label})</label>
+                <input class="text-input set-slot-in" data-idx="${idx}" data-field="target" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderTarget}" value="${escapeHtml(slot.target)}" style="padding:8px 10px; font-weight:700;" />
               </div>
               <div>
-                <label style="color:var(--text-secondary); font-weight:600;">Correct &gt; (${u.label})</label>
-                <input class="text-input set-slot-in" data-idx="${idx}" data-field="correctAbove" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderCorrAbove}" value="${escapeHtml(slot.correctAbove)}" style="padding:8px 10px; margin-top:3px; font-weight:700;" />
+                <label class="param-field-lbl">Correct &gt; (${u.label})</label>
+                <input class="text-input set-slot-in" data-idx="${idx}" data-field="correctAbove" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. ${u.placeholderCorrAbove}" value="${escapeHtml(slot.correctAbove)}" style="padding:8px 10px; font-weight:700;" />
               </div>
             </div>
           </div>
@@ -727,45 +814,155 @@ function renderSettingsView(isOnboardingSetup = false) {
       <div id="schedule-24h-status" class="schedule-check-box ${check.valid ? 'is-valid' : 'is-invalid'}">
         ${check.valid ? '✓' : '⚠️'} ${escapeHtml(check.message)}
       </div>
+    </div>
 
-      <!-- Fat-Protein, Trend & Activity Parameters -->
-      <div class="section-caps" style="margin:14px 0 8px;">Fat-Protein (FPU), Trend &amp; Activity</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px;">
-        <div>
-          <label style="color:var(--text-secondary);">Extend Gate: Fat &ge; (g)</label>
-          <input id="set-fatTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.fatTriggerG ?? 15}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">Extend Gate: Prot &ge; (g)</label>
-          <input id="set-protTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.proteinTriggerG ?? 30}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">FPU Scale Factor (%)</label>
-          <input id="set-fpuScale" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${Math.round((s.fpuScale ?? 0.5) * 100)}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">Heavy Fat Split &ge; (g)</label>
-          <input id="set-heavyFat" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.heavyFatThresholdG ?? 35}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">CGM ↗ / ↘ Shift (${u.label})</label>
-          <input id="set-trendMod" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendModerateShift ?? u.defaultTrendMod}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">CGM ↑ / ↓ Shift (${u.label})</label>
-          <input id="set-trendRap" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendRapidShift ?? u.defaultTrendRap}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">Walk Reduction (%)</label>
-          <input id="set-walkRed" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.walkReductionPct ?? 25}" style="margin-top:4px; font-weight:700;" />
-        </div>
-        <div>
-          <label style="color:var(--text-secondary);">Gym Reduction (%)</label>
-          <input id="set-gymRed" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.gymReductionPct ?? 40}" style="margin-top:4px; font-weight:700;" />
-        </div>
+    <!-- =================================================================== -->
+    <!-- SECTION 2 OF 4: Fat & Protein Extended Dosing (FPU) — Optional      -->
+    <!-- =================================================================== -->
+    <div class="card param-section-card param-sec-orange">
+      <div class="section-eyebrow eyebrow-orange">PARAMETER SECTION 2 OF 4 &middot; OPTIONAL</div>
+      <div class="card-header-row" style="margin-bottom:4px;">
+        <span class="card-title">Fat-Protein Units (FPU)</span>
+        <button type="button" class="module-toggle-btn ${s.fpuEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="fpuEnabled">
+          <span class="toggle-dot"></span> ${s.fpuEnabled !== false ? 'Enabled' : 'Off'}
+        </button>
       </div>
 
-      <button type="button" class="btn-primary-blue" data-action="save-settings" style="margin-top:16px;">
+      <div class="section-explainer-box">
+        <b>What is an FPU?</b> <b>1 Fat-Protein Unit (FPU) = 100 calories</b> from fat and protein (about 11g of fat or 25g of protein). Heavy fat and protein digest slowly over 3–8 hours and often cause late blood-sugar rises hours after eating.
+        <ul class="explainer-bullets">
+          <li><b>FPU Scale (%):</b> Full Warsaw math treats 1 FPU like 10g of slow carbs (100%). Dietitian Katie Bartel RD recommends starting gently at <b>50%</b> (1 FPU = 5g slow carbs) to avoid late lows.</li>
+          <li><b>Fat &amp; Protein Gates:</b> Minimum grams required before GlucoFox suggests an Extended Bolus—keeping small snacks and lean meals 100% immediate.</li>
+          <li><b>Heavy-Fat Delay (&ge;g):</b> Above this fat level (e.g. 35g on pizza/burgers), stomach emptying slows down, so GlucoFox shifts 25% of meal carbs into the extended portion and suggests bolusing at first bite.</li>
+        </ul>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="fpu">Read full FPU &amp; Katie Bartel guide &rarr;</button>
+      </div>
+
+      ${s.fpuEnabled !== false ? `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label for="set-fpuScale" class="param-field-lbl">FPU Scale Factor (%)</label>
+            <input id="set-fpuScale" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${Math.round((s.fpuScale ?? 0.5) * 100)}" style="font-weight:700;" />
+            <span class="param-field-hint">50% = 5g slow carbs per FPU</span>
+          </div>
+          <div>
+            <label for="set-heavyFat" class="param-field-lbl">Heavy-Fat Delay &ge; (g)</label>
+            <input id="set-heavyFat" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.heavyFatThresholdG ?? 35}" style="font-weight:700;" />
+            <span class="param-field-hint">Shifts 25% carbs to extended</span>
+          </div>
+          <div>
+            <label for="set-fatTrigger" class="param-field-lbl">Extend Gate: Fat &ge; (g)</label>
+            <input id="set-fatTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.fatTriggerG ?? 15}" style="font-weight:700;" />
+            <span class="param-field-hint">Min fat to trigger split</span>
+          </div>
+          <div>
+            <label for="set-protTrigger" class="param-field-lbl">Extend Gate: Prot &ge; (g)</label>
+            <input id="set-protTrigger" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.proteinTriggerG ?? 30}" style="font-weight:700;" />
+            <span class="param-field-hint">Min protein to trigger split</span>
+          </div>
+        </div>
+      ` : `
+        <div class="collapsed-module-note">FPU dosing is turned Off — Fat &amp; Protein fields are hidden on the calculator.</div>
+      `}
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 3 OF 4: CGM Trend Arrow Adjustments — Optional & 4-Way      -->
+    <!-- =================================================================== -->
+    <div class="card param-section-card param-sec-indigo">
+      <div class="section-eyebrow eyebrow-indigo">PARAMETER SECTION 3 OF 4 &middot; OPTIONAL</div>
+      <div class="card-header-row" style="margin-bottom:4px;">
+        <span class="card-title">CGM Trend Directions</span>
+        <button type="button" class="module-toggle-btn ${s.cgmEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="cgmEnabled">
+          <span class="toggle-dot"></span> ${s.cgmEnabled !== false ? 'Enabled' : 'No CGM / Off'}
+        </button>
+      </div>
+
+      <div class="section-explainer-box">
+        <b>How CGM Trend Arrows work:</b> Each arrow estimates where your blood sugar is heading over the next <b>30 minutes</b> and converts that shift into insulin through your Correction Factor (<b>ISF</b>).
+        <ul class="explainer-bullets">
+          <li><b>Don't wear a CGM?</b> Tap the toggle above to switch CGM Trends <b>Off</b>—the arrow bar will disappear completely from your calculator.</li>
+          <li><b>All 4 directions are independent:</b> You can make upward additions gentler than downward protections (or enter <b>0</b> on any direction you prefer not to adjust for).</li>
+        </ul>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="cgm">Read CGM Trend Arrow safety guide &rarr;</button>
+      </div>
+
+      ${s.cgmEnabled !== false ? `
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label for="set-trendDown" class="param-field-lbl">↘ Falling (&minus; ${u.label})</label>
+            <input id="set-trendDown" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendDownShift ?? u.defaultTrendMod}" style="font-weight:700;" />
+            <span class="param-field-hint">Subtracted from BG (30m)</span>
+          </div>
+          <div>
+            <label for="set-trendDownFast" class="param-field-lbl">↓ Falling Fast (&minus; ${u.label})</label>
+            <input id="set-trendDownFast" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendDownFastShift ?? u.defaultTrendRap}" style="font-weight:700;" />
+            <span class="param-field-hint">Subtracted from BG (30m)</span>
+          </div>
+          <div>
+            <label for="set-trendUp" class="param-field-lbl">↗ Rising (+ ${u.label})</label>
+            <input id="set-trendUp" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendUpShift ?? u.defaultTrendMod}" style="font-weight:700;" />
+            <span class="param-field-hint">Added to BG (30m)</span>
+          </div>
+          <div>
+            <label for="set-trendUpFast" class="param-field-lbl">↑ Rising Fast (+ ${u.label})</label>
+            <input id="set-trendUpFast" class="text-input" type="text" inputmode="decimal" autocomplete="off" value="${s.trendUpFastShift ?? u.defaultTrendRap}" style="font-weight:700;" />
+            <span class="param-field-hint">Added to BG (30m)</span>
+          </div>
+        </div>
+      ` : `
+        <div class="collapsed-module-note">CGM Trend Arrows are turned Off (fingerstick / BGM-only mode).</div>
+      `}
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 4 OF 4: Custom Bolus Reduction Modes — Optional & Flexible  -->
+    <!-- =================================================================== -->
+    <div class="card param-section-card param-sec-green">
+      <div class="section-eyebrow eyebrow-green">PARAMETER SECTION 4 OF 4 &middot; OPTIONAL</div>
+      <div class="card-header-row" style="margin-bottom:4px;">
+        <span class="card-title">Bolus Reduction Modes</span>
+        <button type="button" class="module-toggle-btn ${s.reductionModesEnabled !== false ? 'is-on' : ''}" data-action="toggle-module" data-module="reductionModesEnabled">
+          <span class="toggle-dot"></span> ${s.reductionModesEnabled !== false ? 'Enabled' : 'Off'}
+        </button>
+      </div>
+
+      <div class="section-explainer-box">
+        <b>Why use reduction modes?</b> Physical movement within 2 hours of eating (walking, workouts, swimming, chores) speeds up insulin absorption and increases low-blood-sugar risk—often requiring <b>15%–50% less meal insulin</b>.
+        <ul class="explainer-bullets">
+          <li><b>Make them yours:</b> Rename or edit <b>Walk</b> and <b>Gym</b>, delete ones you don't need, or tap <b>+ Add Mode</b> for custom presets (like <i>Swim −45%</i>, <i>Dog Walk −15%</i>, or <i>Cycle Day 1 −20%</i>). <b>Rest (0%)</b> is always included automatically.</li>
+        </ul>
+        <button type="button" class="explainer-link-btn" data-action="open-resources" data-topic="activity">Read Exercise Consensus guidelines &rarr;</button>
+      </div>
+
+      ${s.reductionModesEnabled !== false ? `
+        <div class="mode-editor-list">
+          ${s.reductionModes.map((m, idx) => `
+            <div class="mode-editor-row">
+              <input class="text-input set-mode-label" data-idx="${idx}" type="text" placeholder="Mode name (e.g. Swim)" value="${escapeHtml(m.label)}" style="padding:8px 10px; font-weight:700;" aria-label="Reduction mode ${idx + 1} name" />
+              <div class="mode-pct-wrap">
+                <span class="mode-pct-prefix">&minus;</span>
+                <input class="text-input set-mode-pct" data-idx="${idx}" type="text" inputmode="decimal" autocomplete="off" placeholder="25" value="${escapeHtml(m.reductionPct)}" style="padding:8px 24px 8px 22px; font-weight:700; text-align:right;" aria-label="Reduction mode ${idx + 1} percentage" />
+                <span class="mode-pct-suffix">%</span>
+              </div>
+              <button type="button" class="btn-ghost" style="padding:8px 10px; font-size:12px;" data-action="remove-reduction-mode" data-idx="${idx}" aria-label="Remove ${escapeHtml(m.label)}">✕</button>
+            </div>
+          `).join('')}
+        </div>
+
+        ${s.reductionModes.length < 8 ? `
+          <button type="button" class="btn-recalc" style="width:100%; justify-content:center;" data-action="add-reduction-mode">
+            + Add Reduction Mode
+          </button>
+        ` : ''}
+      ` : `
+        <div class="collapsed-module-note">Bolus Reduction Modes are turned Off — hidden from the calculator.</div>
+      `}
+    </div>
+
+    <!-- Primary Save CTA Card -->
+    <div class="card" style="padding:14px 16px;">
+      <button type="button" class="btn-primary-blue" data-action="save-settings">
         ${isOnboardingSetup ? 'Save Profile & Unlock GlucoFox' : 'Save Settings'}
       </button>
     </div>
@@ -822,16 +1019,17 @@ function renderCalcDetailsModalHtml() {
   const fpuScalePct = Math.round(s.fpuScale * 100);
   const actPct = Math.round(res.actMult * 100);
   const actLabel =
-    res.activity === 'gym' ? `Gym (-${res.gymReductionPct}% -> ${actPct}%)` :
-    res.activity === 'walk' ? `Walk (-${res.walkReductionPct}% -> ${actPct}%)` :
-    'Rest (100%)';
-  const trendMeta = TREND_OPTIONS.find(t => t.id === res.trend) || TREND_OPTIONS[2];
+    res.activeReductionPct > 0
+      ? `${res.activeModeLabel} (−${res.activeReductionPct}% → ${actPct}%)`
+      : 'Rest (100%)';
 
   const exactFatKcal = Math.round(res.fat * 9 * 10) / 10;
   const exactProtKcal = Math.round(res.protein * 4 * 10) / 10;
   const exactFpKcal = Math.round((exactFatKcal + exactProtKcal) * 10) / 10;
 
-  let gateReason = `Not triggered (needs FPU &ge; 0.5 and Fat &ge; ${s.fatTriggerG}g, Prot &ge; ${s.proteinTriggerG}g, or low-carb FPU &ge; 1.5)`;
+  let gateReason = !res.fpuEnabled
+    ? 'FPU Module Turned Off in Settings'
+    : `Not triggered (needs FPU &ge; 0.5 and Fat &ge; ${s.fatTriggerG}g, Prot &ge; ${s.proteinTriggerG}g, or low-carb FPU &ge; 1.5)`;
   if (res.shouldExtend) {
     const reasons = [];
     if (res.fat >= s.fatTriggerG) reasons.push(`Fat ${res.fat}g &ge; ${s.fatTriggerG}g`);
@@ -856,7 +1054,9 @@ function renderCalcDetailsModalHtml() {
     const projFmt = formatBgNumber(res.projectedBg, res.bgUnit);
     const targFmt = formatBgNumber(res.slot.target, res.bgUnit);
     const caFmt = formatBgNumber(res.slot.correctAbove, res.bgUnit);
-    const projLine = `Projected BG = ${baseSource} ${deltaSign} ${u.label} (${res.trendArrow}) = <b>${projFmt} ${u.label}</b>`;
+    const projLine = res.cgmEnabled
+      ? `Projected BG = ${baseSource} ${deltaSign} ${u.label} (${res.trendArrow}) = <b>${projFmt} ${u.label}</b>`
+      : `Current BG (CGM Off) = <b>${projFmt} ${u.label}</b>`;
 
     if (res.projectedBg > res.slot.correctAbove) {
       const rawDiffU = (res.projectedBg - res.slot.target) / res.slot.isf;
@@ -881,14 +1081,18 @@ function renderCalcDetailsModalHtml() {
     const isHeavyFat = res.fat >= s.heavyFatThresholdG;
     const carbUpfrontPct = isHeavyFat ? Math.round(s.upfrontCarbFraction * 100) : 100;
     splitFormulaText = isHeavyFat
-      ? `Heavy Fat (${res.fat}g >= ${s.heavyFatThresholdG}g): UpfrontCarbs = ${carbUpfrontPct}% Carbs * Activity; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU`
-      : `UpfrontCarbs = 100% Carbs * Activity; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU (5% split step)`;
+      ? `Heavy Fat (${res.fat}g >= ${s.heavyFatThresholdG}g): UpfrontCarbs = ${carbUpfrontPct}% Carbs * Mode; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU`
+      : `UpfrontCarbs = 100% Carbs * Mode; NowU = MealU * (UpfrontCarbs / EffCarbs) + CorrU (5% split step)`;
     splitMathHtml = `
       Upfront carbs = ${res.carbs}g &times; ${carbUpfrontPct}% &times; ${actPct}% = <b>${res.upfrontCarbs}g</b> (${(res.mealNowFraction * 100).toFixed(1)}% of ${res.effectiveCarbs}g)<br/>
       Desired Immediate = <b>${res.desiredNowU.toFixed(2)} U</b> &rarr; <b>${res.nowPct}% Immediate (${res.nowU.toFixed(2)} U)</b> + <b>${res.extPct}% Extended (${res.extU.toFixed(2)} U)</b><br/>
       Katie Bartel duration (${res.fpus.toFixed(2)} FPU) &rarr; <b>${escapeHtml(res.durationLabel)}</b>
     `;
   }
+
+  const cgmSummary = res.cgmEnabled
+    ? `↓−${s.trendDownFastShift} · ↘−${s.trendDownShift} · ↗+${s.trendUpShift} · ↑+${s.trendUpFastShift}`
+    : 'Off (BGM)';
 
   return `
     <div class="modal-backdrop-centered" data-action="close-modal-bg">
@@ -910,12 +1114,12 @@ function renderCalcDetailsModalHtml() {
             <div>ISF: <b>${res.slot.isf} ${u.isfLabel}</b></div>
             <div>Target / Corr &gt;: <b>${formatBgNumber(res.slot.target, res.bgUnit)} / ${formatBgNumber(res.slot.correctAbove, res.bgUnit)} ${u.label}</b></div>
             <div>Step / Max Cap: <b>${res.stepU} U / ${res.maxBolusU} U</b></div>
-            <div>FPU Scale: <b>${fpuScalePct}% (1 FPU=${Math.round(10 * s.fpuScale * 10) / 10}g)</b></div>
-            <div>Extend Gates: <b>F&ge;${s.fatTriggerG}g · P&ge;${s.proteinTriggerG}g</b></div>
-            <div>CGM Shifts: <b>&plusmn;${s.trendModerateShift} / &plusmn;${s.trendRapidShift} ${u.label}</b></div>
-            <div>Activity: <b>${escapeHtml(actLabel)}</b></div>
+            <div>FPU Scale: <b>${res.fpuEnabled ? `${fpuScalePct}% (1 FPU=${Math.round(10 * s.fpuScale * 10) / 10}g)` : 'Off'}</b></div>
+            <div>Extend Gates: <b>${res.fpuEnabled ? `F≥${s.fatTriggerG}g · P≥${s.proteinTriggerG}g` : 'Off'}</b></div>
+            <div>CGM Shifts: <b>${escapeHtml(cgmSummary)}</b></div>
+            <div>Mode: <b>${escapeHtml(actLabel)}</b></div>
             <div>Inputs (C/F/P): <b>${res.carbs}g / ${res.fat}g / ${res.protein}g</b></div>
-            <div>BG / Trend / IOB: <b>${res.bg > 0 ? formatBgNumber(res.bg, res.bgUnit) : '—'} · ${res.trendArrow} · ${res.iob}U</b></div>
+            <div>BG / Trend / IOB: <b>${res.bg > 0 ? formatBgNumber(res.bg, res.bgUnit) : '—'} · ${res.cgmEnabled ? res.trendArrow : 'Off'} · ${res.iob}U</b></div>
           </div>
         </div>
 
@@ -926,11 +1130,13 @@ function renderCalcDetailsModalHtml() {
           </div>
           <div class="calc-formula-line">FP kcal = (9 &times; Fat) + (4 &times; Prot) &rarr; FPU = FP kcal &divide; 100<br/>Scaled FPU Carbs = FPU &times; 10g &times; FPU Scale</div>
           <div class="calc-math-line">
-            (9 &times; ${res.fat}g) + (4 &times; ${res.protein}g) = ${exactFatKcal} + ${exactProtKcal} = <b>${exactFpKcal} kcal</b> &rarr; <b>${res.fpus.toFixed(2)} FPU</b><br/>
-            Gate: ${gateReason}<br/>
-            ${res.shouldExtend
-              ? `Scaled FPU Carbs = ${res.fpus.toFixed(2)} &times; 10g &times; ${fpuScalePct}% = <b>+${res.scaledFpuCarbs} g</b>`
-              : `Scaled FPU Carbs = <b>0 g</b>`}
+            ${res.fpuEnabled ? `
+              (9 &times; ${res.fat}g) + (4 &times; ${res.protein}g) = ${exactFatKcal} + ${exactProtKcal} = <b>${exactFpKcal} kcal</b> &rarr; <b>${res.fpus.toFixed(2)} FPU</b><br/>
+              Gate: ${gateReason}<br/>
+              ${res.shouldExtend
+                ? `Scaled FPU Carbs = ${res.fpus.toFixed(2)} &times; 10g &times; ${fpuScalePct}% = <b>+${res.scaledFpuCarbs} g</b>`
+                : `Scaled FPU Carbs = <b>0 g</b>`}
+            ` : `FPU Extended Dosing is turned Off &rarr; <b>0 g</b>`}
           </div>
         </div>
 
@@ -939,7 +1145,7 @@ function renderCalcDetailsModalHtml() {
             <span class="calc-step-title">2. Effective Carbs &amp; Meal Insulin</span>
             <span class="calc-step-val">${res.rawMealExactU.toFixed(2)} U</span>
           </div>
-          <div class="calc-formula-line">Effective Carbs = (Carbs + Scaled FPU Carbs) &times; Activity<br/>Meal Insulin = Effective Carbs &divide; ICR</div>
+          <div class="calc-formula-line">Effective Carbs = (Carbs + Scaled FPU Carbs) &times; Mode<br/>Meal Insulin = Effective Carbs &divide; ICR</div>
           <div class="calc-math-line">
             (${res.carbs}g + ${res.scaledFpuCarbs}g) &times; ${actPct}% = <b>${res.effectiveCarbs} g</b><br/>
             ${res.effectiveCarbs}g &divide; ${res.slot.icr} g/U = <b>${res.rawMealExactU.toFixed(2)} U</b>
@@ -948,7 +1154,7 @@ function renderCalcDetailsModalHtml() {
 
         <div class="calc-step-box">
           <div class="calc-step-head">
-            <span class="calc-step-title">3. 30-Min BG Projection &amp; Correction</span>
+            <span class="calc-step-title">3. ${res.cgmEnabled ? '30-Min BG Projection &' : 'Blood Glucose'} Correction</span>
             <span class="calc-step-val">${corrSignedDisplay}</span>
           </div>
           <div class="calc-formula-line">${escapeHtml(corrFormulaText)}</div>
@@ -995,10 +1201,14 @@ function renderApp() {
 
   const unlocked = isProfileUnlocked();
   if (!unlocked) {
+    const bodyHtml =
+      state.view === 'resources'
+        ? renderResourcesLibraryViewHtml('settings', 'Back to Setup')
+        : renderSettingsView(true);
     root.innerHTML = `
       <div class="app-shell">
-        ${renderTopBar(true)}
-        ${renderSettingsView(true)}
+        ${renderTopHeaderAndMenu(true)}
+        ${bodyHtml}
       </div>
     `;
     renderModalLayer();
@@ -1006,10 +1216,20 @@ function renderApp() {
     return;
   }
 
-  const bodyHtml = state.view === 'settings' ? renderSettingsView(false) : renderCalculatorView();
+  let bodyHtml = '';
+  if (state.view === 'resources') {
+    const retTarget = state.resourceReturnView === 'settings' ? 'settings' : 'calc';
+    const retLabel = retTarget === 'settings' ? 'Back to Settings' : 'Back to Calculator';
+    bodyHtml = renderResourcesLibraryViewHtml(retTarget, retLabel);
+  } else if (state.view === 'settings') {
+    bodyHtml = renderSettingsView(false);
+  } else {
+    bodyHtml = renderCalculatorView();
+  }
+
   root.innerHTML = `
     <div class="app-shell">
-      ${renderTopBar(false)}
+      ${renderTopHeaderAndMenu(false)}
       ${bodyHtml}
     </div>
   `;
@@ -1028,6 +1248,17 @@ function updateLiveResultOnly() {
   for (let h = 0; h <= maxAxisH; h++) ticks.push(`<span>${h}h</span>`);
   const corrStr = getCorrSummaryStr(res);
   container.innerHTML = renderResultCardInner(res, corrStr, statusPill, ticks);
+}
+
+function scrollToResourceTopic(topic) {
+  if (!topic || topic === 'top') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const el = document.getElementById(`res-topic-${topic}`);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 function bindViewEvents() {
@@ -1113,7 +1344,49 @@ document.addEventListener('click', async e => {
     saveLocalProfile(state.settings);
     renderApp();
   } else if (action === 'nav') {
-    state.view = btn.dataset.target;
+    if (state.view === 'settings' || !isProfileUnlocked()) {
+      syncDraftSettingsFromDom();
+    }
+    const target = btn.dataset.target;
+    if (target === 'resources' && state.view !== 'resources') {
+      state.resourceReturnView = state.view === 'settings' ? 'settings' : 'calc';
+    }
+    state.view = target;
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'open-resources') {
+    syncDraftSettingsFromDom();
+    state.resourceReturnView = state.view === 'calc' && isProfileUnlocked() ? 'calc' : 'settings';
+    state.view = 'resources';
+    const topic = btn.dataset.topic || 'top';
+    renderApp();
+    requestAnimationFrame(() => scrollToResourceTopic(topic));
+  } else if (action === 'scroll-resource') {
+    scrollToResourceTopic(btn.dataset.topic || 'top');
+  } else if (action === 'toggle-module') {
+    syncDraftSettingsFromDom();
+    const modKey = btn.dataset.module;
+    if (['fpuEnabled', 'cgmEnabled', 'reductionModesEnabled'].includes(modKey)) {
+      state.settings[modKey] = state.settings[modKey] === false;
+      renderApp();
+    }
+  } else if (action === 'add-reduction-mode') {
+    syncDraftSettingsFromDom();
+    if (state.settings.reductionModes.length >= 8) return;
+    state.settings.reductionModes.push({
+      id: `mode_${Date.now().toString(36)}`,
+      label: '',
+      reductionPct: 20
+    });
+    renderApp();
+  } else if (action === 'remove-reduction-mode') {
+    syncDraftSettingsFromDom();
+    const idx = Number(btn.dataset.idx);
+    const removed = state.settings.reductionModes[idx];
+    state.settings.reductionModes.splice(idx, 1);
+    if (removed && state.inputs.activity === removed.id) {
+      state.inputs.activity = 'none';
+    }
     renderApp();
   } else if (action === 'pick-slot') {
     state.inputs.slotId = btn.dataset.slot;
@@ -1198,14 +1471,16 @@ document.addEventListener('click', async e => {
       }));
       const prevCfg = getUnitConfig(prevUnit);
       const nextCfg = getUnitConfig(nextUnit);
-      state.settings.trendModerateShift =
-        Number(state.settings.trendModerateShift) === prevCfg.defaultTrendMod
-          ? nextCfg.defaultTrendMod
-          : (convertBgNumber(state.settings.trendModerateShift, prevUnit, nextUnit) || nextCfg.defaultTrendMod);
-      state.settings.trendRapidShift =
-        Number(state.settings.trendRapidShift) === prevCfg.defaultTrendRap
-          ? nextCfg.defaultTrendRap
-          : (convertBgNumber(state.settings.trendRapidShift, prevUnit, nextUnit) || nextCfg.defaultTrendRap);
+      const snapConvert = (val, prevDef, nextDef) => {
+        if (Number(val) === 0) return 0;
+        if (Number(val) === prevDef) return nextDef;
+        const c = convertBgNumber(val, prevUnit, nextUnit);
+        return c === '' ? nextDef : c;
+      };
+      state.settings.trendDownShift = snapConvert(state.settings.trendDownShift, prevCfg.defaultTrendMod, nextCfg.defaultTrendMod);
+      state.settings.trendUpShift = snapConvert(state.settings.trendUpShift, prevCfg.defaultTrendMod, nextCfg.defaultTrendMod);
+      state.settings.trendDownFastShift = snapConvert(state.settings.trendDownFastShift, prevCfg.defaultTrendRap, nextCfg.defaultTrendRap);
+      state.settings.trendUpFastShift = snapConvert(state.settings.trendUpFastShift, prevCfg.defaultTrendRap, nextCfg.defaultTrendRap);
       if (state.inputs.bg) {
         state.inputs.bg = String(convertBgNumber(state.inputs.bg, prevUnit, nextUnit));
       }
@@ -1226,7 +1501,6 @@ document.addEventListener('click', async e => {
         { ...base, id: 'slot_2', startHour: 18, endHour: 6, label: formatSlotFullLabel(18, 6, 2) }
       ];
     } else {
-      // Split the longest existing slot cleanly in half so 24h coverage stays valid
       let longestIdx = 0;
       let longestDur = -1;
       slots.forEach((s, idx) => {
@@ -1283,6 +1557,9 @@ document.addEventListener('click', async e => {
     if (!state.inputs.slotManualOverride || !state.settings.slots.some(s => s.id === state.inputs.slotId)) {
       state.inputs.slotId = detectTimeSlotId(new Date(), state.settings);
     }
+    if (state.inputs.activity !== 'none' && !state.settings.reductionModes.some(m => m.id === state.inputs.activity)) {
+      state.inputs.activity = 'none';
+    }
 
     if (hasActiveDriveToken()) {
       try {
@@ -1320,11 +1597,12 @@ document.addEventListener('click', async e => {
       const userMeta = await connectGoogleDriveSync();
       state.driveUser = userMeta;
       const remote = await pullProfileFromDrive();
-      if (remote && validateClinicalProfile(remote).valid) {
+      if (remote && validateClinicalProfile(normalizeProfile(remote)).valid) {
+        const normRemote = normalizeProfile(remote);
         const localTime = state.settings.updatedAt ? Date.parse(state.settings.updatedAt) : 0;
-        const remoteTime = remote.updatedAt ? Date.parse(remote.updatedAt) : 0;
+        const remoteTime = normRemote.updatedAt ? Date.parse(normRemote.updatedAt) : 0;
         if (!isProfileUnlocked() || remoteTime >= localTime) {
-          state.settings = saveLocalProfile({ ...remote, setupCompleted: true });
+          state.settings = saveLocalProfile({ ...normRemote, setupCompleted: true });
           state.inputs.slotId = detectTimeSlotId(new Date(), state.settings);
           showToast('Restored your GlucoFox profile from Google Drive!');
         } else {
@@ -1349,7 +1627,7 @@ document.addEventListener('click', async e => {
   }
 });
 
-(async () => {
-  await loadRuntimeConfig();
+// Boot App
+loadRuntimeConfig().finally(() => {
   renderApp();
-})();
+});

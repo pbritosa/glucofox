@@ -9,7 +9,7 @@
  * 3. Provides 1-tap JSON Export, JSON Import, and full Local + Cloud Erasure (GDPR Art. 17 & 20).
  */
 
-import { createBlankProfile } from './bolusEngine.js';
+import { createBlankProfile, normalizeProfile } from './bolusEngine.js';
 
 const LOCAL_PROFILE_KEY = 'glucofox_profile_v1';
 const LOCAL_AUTH_META_KEY = 'glucofox_drive_user_v1';
@@ -54,13 +54,7 @@ export function loadLocalProfile() {
     const raw = localStorage.getItem(LOCAL_PROFILE_KEY);
     if (!raw) return createBlankProfile('mgdl');
     const parsed = JSON.parse(raw);
-    return {
-      ...createBlankProfile(parsed?.bgUnit === 'mmol' ? 'mmol' : 'mgdl'),
-      ...parsed,
-      slots: Array.isArray(parsed?.slots) && parsed.slots.length >= 1 && parsed.slots.length <= 6
-        ? parsed.slots
-        : createBlankProfile(parsed?.bgUnit === 'mmol' ? 'mmol' : 'mgdl').slots
-    };
+    return normalizeProfile(parsed);
   } catch (_) {
     return createBlankProfile('mgdl');
   }
@@ -248,9 +242,5 @@ export function parseImportedProfileJson(jsonText) {
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.slots)) {
     throw new Error('Invalid GlucoFox settings backup file.');
   }
-  const bgUnit = parsed.bgUnit === 'mmol' ? 'mmol' : 'mgdl';
-  return {
-    ...createBlankProfile(bgUnit),
-    ...parsed
-  };
+  return normalizeProfile(parsed);
 }
