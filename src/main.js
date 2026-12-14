@@ -58,6 +58,7 @@ const initialUnlocked = Boolean(
 const state = {
   lang: detectInitialLanguage(),
   view: 'calc', // 'calc' | 'resources' | 'settings'
+  entryStep: 1, // 1..5 pre-setup entry screens (1: Welcome/Role, 2: Language, 3: Accessibility, 4: Medical Disclaimer, 5: Data Privacy)
   setupStep: 1, // 1..6 single-page step in Onboarding & Settings
   completedSteps: initialUnlocked ? [1, 2, 3, 4, 5, 6] : [],
   resourceTopic: 'glossary', // 'glossary' | 'fpu' | 'overview' | 'cgm' | 'sensitivity' | 'pumps-pens' | 'references'
@@ -373,93 +374,272 @@ function renderAccessibilityCardHtml(compact = false) {
   `;
 }
 
-// Stage 1: Simple, Friendly, Plain-Language Welcome Screen + Expandable Legalese + Language & Accessibility
+// 5-Screen Focused Entry Flow Before 6-Step Personal Setup:
+// Screen 1: Welcome, App Description & Role Prompt (Diabetes Patient vs. Clinician/Family)
+// Screen 2: Dedicated Language Selection (10 Languages)
+// Screen 3: Dedicated Display & Accessibility Modes
+// Screen 4: Dedicated Medical Disclaimer (+ Strong Clinician Support Emphasis) & Checkbox
+// Screen 5: Dedicated Data Privacy & Checkbox -> Enters Personal Setup
 function renderConsentGateView() {
   const lang = state.lang;
   const hasClientId = Boolean(getEffectiveGoogleClientId());
   const arr = dirArrows(lang);
+  const step = Math.min(5, Math.max(1, Number(state.entryStep) || 1));
 
+  const topHeaderHtml = `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="badge badge-blue">${escapeHtml(t(lang, 'entryStepOf5', { n: step }))}</span>
+        <div class="entry-dots-row" aria-hidden="true">
+          ${[1, 2, 3, 4, 5].map(n => `
+            <span class="entry-dot ${n === step ? 'is-active' : n < step ? 'is-done' : ''}"></span>
+          `).join('')}
+        </div>
+      </div>
+      ${step !== 2 ? renderLanguagePillHtml() : `<span class="badge badge-green">${escapeHtml(t(lang, 'privateBadge'))}</span>`}
+    </div>
+  `;
+
+  // SCREEN 1: Welcome, App Description & Role Prompt (Patient vs. Clinician/Family Member)
+  if (step === 1) {
+    return `
+      <div class="app-shell onboarding-shell">
+        ${topHeaderHtml}
+
+        <div class="card" style="text-align:center; padding:22px 17px;">
+          <img src="./icon-192.png" alt="GlucoFox Icon" class="hero-fox-img" />
+          <span class="badge badge-blue" style="margin-bottom:8px;">${escapeHtml(t(lang, 'welcomeBadge'))}</span>
+          <h1 style="margin:0; font-size:calc(23px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.025em;">
+            ${escapeHtml(t(lang, 'welcomeTitle'))}
+          </h1>
+          <p style="color:var(--text-secondary); font-size:calc(13px * var(--font-scale, 1)); margin:8px 0 16px; line-height:1.5;">
+            ${escapeHtml(t(lang, 'welcomeGoal'))}
+          </p>
+
+          <div style="font-size:calc(12px * var(--font-scale, 1)); font-weight:700; color:var(--text-secondary); margin-bottom:9px;">
+            ${escapeHtml(t(lang, 'entryRolePrompt'))}
+          </div>
+
+          <!-- Option 1: Diabetes Patient / Caregiver -> Continues to Language, Accessibility, Disclaimer & Privacy -->
+          <button type="button" class="patient-role-btn" data-action="next-entry-step">
+            <span class="patient-role-icon" aria-hidden="true">💉</span>
+            <span style="flex:1; min-width:0;">
+              <span class="patient-role-title" style="display:block;">${escapeHtml(t(lang, 'patientRoleTitle'))}</span>
+              <span class="patient-role-sub" style="display:block;">${escapeHtml(t(lang, 'patientRoleSub'))}</span>
+            </span>
+            <span class="patient-role-arrow" aria-hidden="true">${arr.next}</span>
+          </button>
+
+          <!-- Option 2: Clinician or Family Member -> Straight to Resource Library -->
+          <button type="button" class="clinician-shortcut-btn" style="margin-bottom:0;" data-action="open-guest-resources">
+            <span class="clinician-shortcut-icon" aria-hidden="true">🩺</span>
+            <span style="flex:1; min-width:0;">
+              <span class="clinician-shortcut-title" style="display:block;">${escapeHtml(t(lang, 'clinicianPromptTitle'))}</span>
+              <span class="clinician-shortcut-sub" style="display:block;">${escapeHtml(t(lang, 'clinicianPromptSub'))}</span>
+            </span>
+            <span class="clinician-shortcut-arrow" aria-hidden="true">${arr.next}</span>
+          </button>
+
+          <div style="margin-top:16px; padding-top:13px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
+            <span style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); font-weight:600;">
+              ${escapeHtml(t(lang, 'alreadySetupLbl'))}
+            </span>
+            <div style="display:grid; grid-template-columns:${hasClientId ? '1fr 1fr' : '1fr'}; gap:8px;">
+              ${hasClientId ? `
+                <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="connect-drive">${ICONS.google} ${escapeHtml(t(lang, 'restoreDriveBtn'))}</button>
+              ` : ''}
+              <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">${escapeHtml(t(lang, 'importJsonBtn'))}</button>
+            </div>
+            <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // SCREEN 2: Dedicated Language Selection
+  if (step === 2) {
+    return `
+      <div class="app-shell onboarding-shell">
+        ${topHeaderHtml}
+
+        <div class="card" style="text-align:center; padding:22px 16px;">
+          <div class="entry-hero-icon" style="background:var(--blue-soft); color:var(--blue);">🌐</div>
+          <h1 style="margin:0; font-size:calc(20px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.02em;">
+            ${escapeHtml(t(lang, 'entryLangTitle'))}
+          </h1>
+          <p style="color:var(--text-secondary); font-size:calc(12.5px * var(--font-scale, 1)); margin:6px 0 4px; line-height:1.45;">
+            ${escapeHtml(t(lang, 'entryLangSub'))}
+          </p>
+
+          <div class="lang-choice-grid">
+            ${LANGUAGE_OPTIONS.map(opt => `
+              <button type="button" class="lang-choice-btn ${opt.id === state.lang ? 'selected' : ''}" data-action="pick-entry-lang" data-lang="${opt.id}">
+                <span style="min-width:0; overflow-wrap:anywhere;">${escapeHtml(opt.label)}</span>
+                <span style="flex-shrink:0; font-weight:800;">${opt.id === state.lang ? '✓' : ''}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="wizard-footer-row">
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-entry-step">
+            ${arr.back} ${escapeHtml(t(lang, 'backBtn'))}
+          </button>
+          <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="next-entry-step">
+            ${escapeHtml(t(lang, 'nextBtn'))} ${arr.next}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // SCREEN 3: Dedicated Display & Accessibility Modes
+  if (step === 3) {
+    return `
+      <div class="app-shell onboarding-shell">
+        ${topHeaderHtml}
+
+        <div class="card" style="padding:22px 16px;">
+          <div style="text-align:center; margin-bottom:14px;">
+            <div class="entry-hero-icon" style="background:var(--indigo-soft); color:var(--indigo);">♿</div>
+            <h1 style="margin:0; font-size:calc(20px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.02em;">
+              ${escapeHtml(t(lang, 'a11yTitle'))}
+            </h1>
+            <p style="color:var(--text-secondary); font-size:calc(12.5px * var(--font-scale, 1)); margin:6px 0 0; line-height:1.45;">
+              ${escapeHtml(t(lang, 'a11ySub'))}
+            </p>
+          </div>
+
+          <label class="param-field-lbl">${escapeHtml(t(lang, 'appearanceTitle'))}</label>
+          <div class="pill-strip" style="margin-bottom:12px;">
+            <button type="button" class="pill-btn ${state.theme === 'auto' ? 'selected' : ''}" data-action="set-theme" data-theme="auto">${escapeHtml(t(lang, 'themeAuto'))}</button>
+            <button type="button" class="pill-btn ${state.theme === 'light' ? 'selected' : ''}" data-action="set-theme" data-theme="light">${escapeHtml(t(lang, 'themeLight'))}</button>
+            <button type="button" class="pill-btn ${state.theme === 'dark' ? 'selected' : ''}" data-action="set-theme" data-theme="dark">${escapeHtml(t(lang, 'themeDark'))}</button>
+          </div>
+
+          <label class="param-field-lbl">${escapeHtml(t(lang, 'textSizeLbl'))}</label>
+          <div class="pill-strip" style="margin-bottom:12px;">
+            <button type="button" class="pill-btn ${state.fontSize === 'std' ? 'selected' : ''}" data-action="set-fontsize" data-size="std">A &middot; ${escapeHtml(t(lang, 'sizeStd'))}</button>
+            <button type="button" class="pill-btn ${state.fontSize === 'lg' ? 'selected' : ''}" data-action="set-fontsize" data-size="lg">A+ &middot; ${escapeHtml(t(lang, 'sizeLg'))}</button>
+            <button type="button" class="pill-btn ${state.fontSize === 'xl' ? 'selected' : ''}" data-action="set-fontsize" data-size="xl">A++ &middot; ${escapeHtml(t(lang, 'sizeXl'))}</button>
+          </div>
+
+          <label class="consent-box" style="margin-bottom:0; padding:11px 12px;">
+            <input id="chk-high-contrast" type="checkbox" ${state.highContrast ? 'checked' : ''} data-action="toggle-contrast" />
+            <span style="font-weight:700;">${escapeHtml(t(lang, 'highContrastLbl'))}</span>
+          </label>
+        </div>
+
+        <div class="wizard-footer-row">
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-entry-step">
+            ${arr.back} ${escapeHtml(t(lang, 'backBtn'))}
+          </button>
+          <button type="button" class="btn-primary-blue wizard-nav-btn" data-action="next-entry-step">
+            ${escapeHtml(t(lang, 'nextBtn'))} ${arr.next}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // SCREEN 4: Dedicated Medical Disclaimer & Clinician Collaboration Screen + Checkbox
+  if (step === 4) {
+    return `
+      <div class="app-shell onboarding-shell">
+        ${topHeaderHtml}
+
+        <div class="card" style="padding:22px 16px;">
+          <div style="text-align:center; margin-bottom:12px;">
+            <div class="entry-hero-icon" style="background:var(--amber-soft); color:var(--amber);">⚕️</div>
+            <h1 style="margin:0; font-size:calc(19.5px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.02em; line-height:1.25;">
+              ${escapeHtml(t(lang, 'simplePointMedicalTitle'))}
+            </h1>
+            <p style="color:var(--text-secondary); font-size:calc(12.5px * var(--font-scale, 1)); margin:7px 0 0; line-height:1.48;">
+              ${escapeHtml(t(lang, 'simplePointMedicalBody'))}
+            </p>
+          </div>
+
+          <!-- Strong Clinician Knowledge & Support Callout -->
+          <div class="clinician-support-callout">
+            <div class="clinician-support-callout-title">🩺 ${escapeHtml(t(lang, 'clinicianSupportTitle'))}</div>
+            <div class="clinician-support-callout-body">${escapeHtml(t(lang, 'clinicianSupportBody'))}</div>
+          </div>
+
+          <label class="consent-box" style="border:1.5px solid var(--border-subtle); margin-bottom:10px;">
+            <input id="chk-consent-1" type="checkbox" ${state.consentCheck1 ? 'checked' : ''} />
+            <span>${escapeHtml(t(lang, 'consentChk1'))}</span>
+          </label>
+
+          <details class="legal-details-accordion" style="margin-bottom:0;">
+            <summary>
+              <span>${escapeHtml(t(lang, 'medicalLegalSummary'))}</span>
+              <span>&#9662;</span>
+            </summary>
+            <div style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
+              <div>${escapeHtml(t(lang, 'legalDetailsBody1'))}</div>
+              <div>
+                <a href="./disclaimer.html" target="_blank" rel="noopener noreferrer" style="color:var(--blue); font-weight:700;">${escapeHtml(t(lang, 'fullDisclaimerLink'))} &nearr;</a>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="wizard-footer-row">
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-entry-step">
+            ${arr.back} ${escapeHtml(t(lang, 'backBtn'))}
+          </button>
+          <button id="btn-next-medical" type="button" class="btn-primary-blue wizard-nav-btn" ${state.consentCheck1 ? '' : 'disabled'} data-action="next-entry-step">
+            ${escapeHtml(t(lang, 'nextBtn'))} ${arr.next}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // SCREEN 5: Dedicated Data Privacy Screen + Checkbox -> Unlocks Personal Setup
   return `
     <div class="app-shell onboarding-shell">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-        <span class="badge badge-green">${escapeHtml(t(lang, 'privateBadge'))}</span>
-        ${renderLanguagePillHtml()}
-      </div>
+      ${topHeaderHtml}
 
-      <div class="card" style="text-align:center; padding:22px 17px;">
-        <img src="./icon-192.png" alt="GlucoFox Icon" class="hero-fox-img" />
-        <span class="badge badge-blue" style="margin-bottom:8px;">${escapeHtml(t(lang, 'welcomeBadge'))}</span>
-        <h1 style="margin:0; font-size:calc(23px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.025em;">
-          ${escapeHtml(t(lang, 'welcomeTitle'))}
-        </h1>
-        <p style="color:var(--text-secondary); font-size:calc(13px * var(--font-scale, 1)); margin:8px 0 13px; line-height:1.48;">
-          ${escapeHtml(t(lang, 'welcomeGoal'))}
-        </p>
-
-        <!-- Clinician & Family Member Direct Shortcut to Resource Library (No Setup Required) -->
-        <button type="button" class="clinician-shortcut-btn" data-action="open-guest-resources">
-          <span class="clinician-shortcut-icon" aria-hidden="true">🩺</span>
-          <span style="flex:1; min-width:0;">
-            <span class="clinician-shortcut-title" style="display:block;">${escapeHtml(t(lang, 'clinicianPromptTitle'))}</span>
-            <span class="clinician-shortcut-sub" style="display:block;">${escapeHtml(t(lang, 'clinicianPromptSub'))}</span>
-          </span>
-          <span class="clinician-shortcut-arrow" aria-hidden="true">${arr.next}</span>
-        </button>
-
-        <!-- 1. Educational Calculator + 2. Educational Calculator Checkbox -->
-        <div class="simple-info-tile paired-top">
-          <div class="simple-info-title">⚕️ ${escapeHtml(t(lang, 'simplePointMedicalTitle'))}</div>
-          <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointMedicalBody'))}</div>
+      <div class="card" style="padding:22px 16px;">
+        <div style="text-align:center; margin-bottom:14px;">
+          <div class="entry-hero-icon" style="background:var(--green-soft); color:var(--green);">🔒</div>
+          <h1 style="margin:0; font-size:calc(19.5px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.02em; line-height:1.25;">
+            ${escapeHtml(t(lang, 'simplePointPrivacyTitle'))}
+          </h1>
+          <p style="color:var(--text-secondary); font-size:calc(13px * var(--font-scale, 1)); margin:8px 0 0; line-height:1.5;">
+            ${escapeHtml(t(lang, 'simplePointPrivacyBody'))}
+          </p>
         </div>
-        <label class="consent-box paired-bottom">
-          <input id="chk-consent-1" type="checkbox" ${state.consentCheck1 ? 'checked' : ''} />
-          <span>${escapeHtml(t(lang, 'consentChk1'))}</span>
-        </label>
 
-        <!-- 3. Your Data Stays on Device + 4. Your Data Stays on Device Checkbox -->
-        <div class="simple-info-tile paired-top">
-          <div class="simple-info-title">🔒 ${escapeHtml(t(lang, 'simplePointPrivacyTitle'))}</div>
-          <div class="simple-info-body">${escapeHtml(t(lang, 'simplePointPrivacyBody'))}</div>
-        </div>
-        <label class="consent-box paired-bottom">
+        <label class="consent-box" style="border:1.5px solid var(--border-subtle); margin-bottom:10px;">
           <input id="chk-consent-2" type="checkbox" ${state.consentCheck2 ? 'checked' : ''} />
           <span>${escapeHtml(t(lang, 'consentChk2'))}</span>
         </label>
 
-        <details class="legal-details-accordion">
+        <details class="legal-details-accordion" style="margin-bottom:0;">
           <summary>
-            <span>${escapeHtml(t(lang, 'legalDetailsSummary'))}</span>
+            <span>${escapeHtml(t(lang, 'privacyLegalSummary'))}</span>
             <span>&#9662;</span>
           </summary>
           <div style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
-            <div>${escapeHtml(t(lang, 'legalDetailsBody1'))}</div>
             <div>${escapeHtml(t(lang, 'legalDetailsBody2'))}</div>
-            <div style="display:flex; gap:12px; margin-top:3px;">
-              <a href="./disclaimer.html" target="_blank" rel="noopener noreferrer" style="color:var(--blue); font-weight:700;">${escapeHtml(t(lang, 'fullDisclaimerLink'))} &nearr;</a>
+            <div>
               <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color:var(--blue); font-weight:700;">${escapeHtml(t(lang, 'fullPrivacyLink'))} &nearr;</a>
             </div>
           </div>
         </details>
-
-        <button id="btn-accept-consent" type="button" class="btn-primary-blue" ${state.consentCheck1 && state.consentCheck2 ? '' : 'disabled'} data-action="accept-consent">
-          ${escapeHtml(t(lang, 'continueSetupBtn'))}
-        </button>
-
-        <div style="margin-top:15px; padding-top:13px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
-          <span style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); font-weight:600;">
-            ${escapeHtml(t(lang, 'alreadySetupLbl'))}
-          </span>
-          <div style="display:grid; grid-template-columns:${hasClientId ? '1fr 1fr' : '1fr'}; gap:8px;">
-            ${hasClientId ? `
-              <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="connect-drive">${ICONS.google} ${escapeHtml(t(lang, 'restoreDriveBtn'))}</button>
-            ` : ''}
-            <button type="button" class="btn-ghost" style="font-size:12.5px;" data-action="trigger-import-json">${escapeHtml(t(lang, 'importJsonBtn'))}</button>
-          </div>
-          <input id="file-import-json" type="file" accept="application/json,.json" style="display:none;" />
-        </div>
       </div>
 
-      ${renderAccessibilityCardHtml(true)}
+      <div class="wizard-footer-row">
+        <button type="button" class="btn-ghost wizard-nav-btn" data-action="prev-entry-step">
+          ${arr.back} ${escapeHtml(t(lang, 'backBtn'))}
+        </button>
+        <button id="btn-accept-consent" type="button" class="btn-primary-blue wizard-nav-btn" ${state.consentCheck2 ? '' : 'disabled'} data-action="accept-consent">
+          ${escapeHtml(t(lang, 'continueSetupBtn'))} ${arr.next}
+        </button>
+      </div>
     </div>
   `;
 }
@@ -1762,16 +1942,21 @@ function updateLiveResultOnly() {
 
 function bindViewEvents() {
   const chk1 = document.getElementById('chk-consent-1');
+  const btnNextMed = document.getElementById('btn-next-medical');
+  if (chk1) {
+    chk1.addEventListener('change', () => {
+      state.consentCheck1 = chk1.checked;
+      if (btnNextMed) btnNextMed.disabled = !state.consentCheck1;
+    });
+  }
+
   const chk2 = document.getElementById('chk-consent-2');
   const btnAccept = document.getElementById('btn-accept-consent');
-  if (chk1 && chk2 && btnAccept) {
-    const syncBtn = () => {
-      state.consentCheck1 = chk1.checked;
+  if (chk2) {
+    chk2.addEventListener('change', () => {
       state.consentCheck2 = chk2.checked;
-      btnAccept.disabled = !(state.consentCheck1 && state.consentCheck2);
-    };
-    chk1.addEventListener('change', syncBtn);
-    chk2.addEventListener('change', syncBtn);
+      if (btnAccept) btnAccept.disabled = !state.consentCheck2;
+    });
   }
 
   document.querySelectorAll('[data-role="lang-picker"]').forEach(sel => {
@@ -1865,7 +2050,24 @@ document.addEventListener('click', async e => {
   if (!btn) return;
   const action = btn.dataset.action;
 
-  if (action === 'accept-consent') {
+  if (action === 'next-entry-step') {
+    if (state.entryStep === 4 && !state.consentCheck1) return;
+    state.entryStep = Math.min(5, (Number(state.entryStep) || 1) + 1);
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'prev-entry-step') {
+    state.entryStep = Math.max(1, (Number(state.entryStep) || 1) - 1);
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'pick-entry-lang') {
+    const nextLang = btn.dataset.lang;
+    if (LANGUAGE_OPTIONS.some(l => l.id === nextLang)) {
+      state.lang = nextLang;
+      localStorage.setItem('glucofox_lang', nextLang);
+      applyDisplayAndAccessibility();
+      renderApp();
+    }
+  } else if (action === 'accept-consent') {
     if (!state.consentCheck1 || !state.consentCheck2) return;
     state.settings.consentAccepted = true;
     state.settings.consentTimestamp = new Date().toISOString();
@@ -2061,6 +2263,7 @@ document.addEventListener('click', async e => {
     state.driveUser = null;
     state.consentCheck1 = false;
     state.consentCheck2 = false;
+    state.entryStep = 1;
     state.setupStep = 1;
     state.completedSteps = [];
     state.resourceTopic = 'glossary';

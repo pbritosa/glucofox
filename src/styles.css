@@ -588,14 +588,161 @@ html, body {
   background: linear-gradient(155deg, var(--orange-soft), var(--bg-card) 85%);
   color: var(--text-primary);
   border-radius: 14px;
-  padding: 11px 13px;
-  margin: 0 0 12px;
+  padding: 12px 13px;
+  margin: 0 0 10px;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 11px;
   text-align: left;
   transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.patient-role-btn {
+  width: 100%;
+  border: 1.8px solid var(--blue);
+  background: linear-gradient(155deg, var(--blue-soft), var(--bg-card) 85%);
+  color: var(--text-primary);
+  border-radius: 14px;
+  padding: 13px 13px;
+  margin: 0 0 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+
+.patient-role-btn:hover,
+.patient-role-btn:active {
+  transform: scale(0.992);
+}
+
+.patient-role-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--blue);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.patient-role-title {
+  font-size: calc(13.5px * var(--font-scale, 1));
+  font-weight: 800;
+  color: var(--blue);
+  line-height: 1.25;
+  margin-bottom: 2px;
+}
+
+.patient-role-sub {
+  font-size: calc(11.5px * var(--font-scale, 1));
+  color: var(--text-secondary);
+  line-height: 1.38;
+  font-weight: 500;
+}
+
+.patient-role-arrow {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--blue);
+  flex-shrink: 0;
+}
+
+/* 5-Screen Entry Flow Progress Dots, Language Grid & Clinician Callout */
+.entry-dots-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.entry-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.35;
+  transition: all 0.18s ease;
+}
+
+.entry-dot.is-done {
+  background: var(--green-solid);
+  opacity: 1;
+}
+
+.entry-dot.is-active {
+  width: 22px;
+  background: var(--blue);
+  opacity: 1;
+}
+
+.entry-hero-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 12px;
+}
+
+.lang-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.lang-choice-btn {
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-well);
+  color: var(--text-primary);
+  border-radius: 12px;
+  padding: 11px 11px;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.lang-choice-btn.selected {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.clinician-support-callout {
+  text-align: left;
+  background: var(--amber-soft);
+  border: 1.5px solid rgba(217, 119, 6, 0.34);
+  border-radius: 13px;
+  padding: 12px 13px;
+  margin: 10px 0 12px;
+}
+
+.clinician-support-callout-title {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 800;
+  color: var(--amber);
+  margin-bottom: 4px;
+}
+
+.clinician-support-callout-body {
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--text-primary);
+  line-height: 1.48;
 }
 
 .clinician-shortcut-btn:hover,
@@ -2117,6 +2264,9 @@ html, body {
 /* ===================================================== */
 html[dir="rtl"] .glossary-card-btn,
 html[dir="rtl"] .clinician-shortcut-btn,
+html[dir="rtl"] .patient-role-btn,
+html[dir="rtl"] .lang-choice-btn,
+html[dir="rtl"] .clinician-support-callout,
 html[dir="rtl"] .simple-info-tile,
 html[dir="rtl"] .legal-details-accordion,
 html[dir="rtl"] .equip-option-btn,
