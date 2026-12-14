@@ -710,7 +710,7 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
   const nowFmt = formatDoseU(res.nowU, res.stepU);
   const extFmt = formatDoseU(res.extU, res.stepU);
   const delayedRightLabel = res.isPenMode && res.shouldExtend && res.extU > 0
-    ? `Follow-Up Pen · ${extFmt} U (${res.penTimeline[1]?.whenBadge.replace(' after meal', '') || '+2h'})`
+    ? `Follow-Up · ${extFmt} U (${(res.penTimeline[1]?.whenBadge || '+2h').replace(' hrs after meal', 'h').replace(' after meal', '')})`
     : `${escapeHtml(t(lang, 'extendedLbl'))} · ${extFmt} U ${res.extendHours > 0 ? `(${res.durationLabel})` : ''}`;
 
   return `
@@ -739,8 +739,8 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
 
       <div class="split-section">
         <div class="split-legend-row">
-          <span><span class="legend-dot" style="background:var(--blue);"></span>${res.isPenMode ? 'Dose 1 Now' : escapeHtml(t(lang, 'immediateLbl'))} · ${nowFmt} U</span>
-          <span><span class="legend-dot" style="background:var(--orange-bar);"></span>${delayedRightLabel}</span>
+          <span style="white-space:nowrap;"><span class="legend-dot" style="background:var(--blue);"></span>${res.isPenMode ? 'Dose 1' : escapeHtml(t(lang, 'immediateLbl'))} · ${nowFmt} U</span>
+          <span style="white-space:nowrap;"><span class="legend-dot" style="background:var(--orange-bar);"></span>${delayedRightLabel}</span>
         </div>
 
         <div class="split-bar-track">
