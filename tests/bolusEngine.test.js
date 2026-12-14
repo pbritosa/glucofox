@@ -160,4 +160,43 @@ console.log('Running GlucoFox v3 automated clinical math & safety tests...\n');
   console.log('✓ 6. Max Bolus Safety Cap and 0.5 U smart-pen rounding verified');
 }
 
+// 7. Insulin Pen (MDI) Split-Dose Injection Timeline & 0.5 U / 1.0 U Pen Rounding
+{
+  const penProf = createBlankProfile('mgdl');
+  penProf.consentAccepted = true;
+  penProf.equipmentType = 'pen';
+  penProf.bolusStepU = 0.5;
+  penProf.maxBolusU = 20;
+  penProf.slots[0] = { id: 'slot_1', label: 'All Day', startHour: 0, endHour: 0, icr: 10, isf: 50, target: 110, correctAbove: 110 };
+
+  // 3.0 FPU Pizza Meal on 0.5 U Pen -> 2-step Pen Timeline (0h Mealtime + +2.5-3h Follow-Up)
+  const pizzaPen = calculateBolus({ bg: 145, trend: 'up', iob: 0.25, carbs: 65, fat: 20, protein: 30, activity: 'walk' }, penProf);
+  assert.equal(pizzaPen.isPenMode, true);
+  assert.equal(pizzaPen.totalBolusU, 6.5);
+  assert.equal(pizzaPen.penTimeline.length, 2);
+  assert.equal(pizzaPen.penTimeline[0].units, 5.5);
+  assert.equal(pizzaPen.penTimeline[1].units, 1.0);
+  assert.equal(pizzaPen.penTimeline[1].whenBadge, '+2.5–3 hrs after meal');
+  assert.equal(pizzaPen.penTimeline[0].units + pizzaPen.penTimeline[1].units, pizzaPen.totalBolusU);
+
+  // Large >= 4 FPU Heavy-Fat Meal with >= 2.0 U delayed portion -> 3-step Pen Timeline (0h, +2h, +4h)
+  const banquetPen = calculateBolus({ bg: 120, trend: 'flat', iob: 0, carbs: 60, fat: 45, protein: 40 }, penProf);
+  assert.equal(banquetPen.fpus >= 4, true);
+  assert.equal(banquetPen.extU >= 2.0, true);
+  assert.equal(banquetPen.penTimeline.length, 3);
+  const sum3 = banquetPen.penTimeline.reduce((acc, s) => acc + s.units, 0);
+  assert.equal(Math.round(sum3 * 100) / 100, banquetPen.totalBolusU);
+  banquetPen.penTimeline.forEach(shot => {
+    assert.equal((shot.units * 2) % 1, 0, 'Every pen dose must be an exact multiple of 0.5 U');
+  });
+
+  // Whole-Unit (1.0 U) Disposable Pen
+  penProf.bolusStepU = 1;
+  const wholePen = calculateBolus({ bg: 160, trend: 'flat', iob: 0, carbs: 55, fat: 25, protein: 30 }, penProf);
+  wholePen.penTimeline.forEach(shot => {
+    assert.equal(shot.units % 1, 0, 'Every whole-unit pen dose must be an integer unit');
+  });
+  console.log('✓ 7. Insulin Pen (MDI) split-injection timeline (0h / +1.5–3h / +2h & +4h) verified');
+}
+
 console.log('\nALL GLUCOFOX v3 CLINICAL & SAFETY TESTS PASSED!');

@@ -33,7 +33,7 @@ export const EQUIPMENT_OPTIONS = [
   {
     id: 'pen',
     label: 'Insulin Pen / MDI',
-    sub: 'InPen, Smart Pen, Half-Unit Pen',
+    sub: 'Smart Pen, Half-Unit (0.5 U) or Whole-Unit (1 U) Pen',
     defaultStepU: 0.5,
     usesSeparateCorrectAbove: false
   }
@@ -49,9 +49,18 @@ export const TREND_OPTIONS = [
 
 export const BOLUS_STEP_OPTIONS = [
   { value: 0.05, label: '0.05 U (Pump)' },
-  { value: 0.1, label: '0.1 U (Micro-Pen / Pump)' },
-  { value: 0.5, label: '0.5 U (Half-Unit Pen)' }
+  { value: 0.1, label: '0.1 U (Micro / Smart Pen)' },
+  { value: 0.5, label: '0.5 U (Half-Unit Pen)' },
+  { value: 1, label: '1.0 U (Whole-Unit Pen)' }
 ];
+
+export function formatDoseU(units, stepU = 0.05) {
+  const num = Number(units) || 0;
+  const s = Number(stepU) || 0.05;
+  if (s >= 1) return num.toFixed(0);
+  if (s >= 0.1) return num.toFixed(1);
+  return num.toFixed(2);
+}
 
 export const HALF_HOUR_OPTIONS = Array.from({ length: 48 }, (_, idx) => {
   const val = idx * 0.5;
@@ -526,7 +535,7 @@ export function detectTimeSlotId(date = new Date(), settings) {
 }
 
 export function floorToStep(units, stepU = 0.05) {
-  const safeStep = [0.05, 0.1, 0.5].includes(Number(stepU)) ? Number(stepU) : 0.05;
+  const safeStep = [0.05, 0.1, 0.5, 1].includes(Number(stepU)) ? Number(stepU) : 0.05;
   const inv = Math.round(1 / safeStep);
   return Math.floor(Math.max(0, units) * inv + 1e-9) / inv;
 }
@@ -575,7 +584,7 @@ export function calculateBolus(inputs, rawSettings) {
   const settings = normalizeProfile(rawSettings);
   const bgUnit = settings.bgUnit;
   const u = getUnitConfig(bgUnit);
-  const stepU = [0.05, 0.1, 0.5].includes(Number(settings.bolusStepU)) ? Number(settings.bolusStepU) : 0.05;
+  const stepU = [0.05, 0.1, 0.5, 1].includes(Number(settings.bolusStepU)) ? Number(settings.bolusStepU) : 0.05;
   const maxBolusU = Math.max(0, Number(settings.maxBolusU) || 0);
   const separateCorrAbove = usesSeparateCorrectAbove(settings);
 
@@ -642,8 +651,12 @@ export function calculateBolus(inputs, rawSettings) {
     ? Math.round(fullWarsawCarbs * fpuScale * 10) / 10
     : 0;
 
+  const adjustedRegularCarbs = Math.round(carbs * actMult * 10) / 10;
   const effectiveCarbs = Math.round((carbs + scaledFpuCarbs) * actMult * 10) / 10;
+  const adjustedFpuCarbs = Math.max(0, Math.round((effectiveCarbs - adjustedRegularCarbs) * 10) / 10);
   const rawMealU = effectiveCarbs / slot.icr;
+  const regularCarbExactU = adjustedRegularCarbs / slot.icr;
+  const fpuExactU = Math.max(0, rawMealU - regularCarbExactU);
 
   // 30-Minute Projected BG & Correction Math
   const trendDelta = getTrendDelta(trend, settings);
@@ -746,10 +759,111 @@ export function calculateBolus(inputs, rawSettings) {
       ? 'Skip upward trend arrows within 30 min of low-rescue carbs.'
       : '';
 
+  // Evidence-Based MDI / Insulin Pen Split-Bolus Injection Timeline
+  // Grounded in Campbell et al. (Diabetes Care 2016), ISPAD, NHS CUH, & Katie Bartel RD:
+  // Rapid-acting pen insulin peaks 60–90 min post-injection, so delayed follow-up injections
+  // are timed at +1.5h (1 FPU), +2h (2 FPU), +2.5–3h (3 FPU), or +3h / (+2h & +4h) (4+ FPU).
+  const isPenMode = settings.equipmentType === 'pen';
+  const isHeavyFatMeal = fpuEnabled && fat >= heavyFatThresholdG;
+  const penTimeline = [];
+
+  if (totalBolusU > 0) {
+    if (!shouldExtend || extU <= 0) {
+      penTimeline.push({
+        doseNum: 1,
+        kind: 'now',
+        whenBadge: 'Mealtime (0h)',
+        offsetHoursMin: 0,
+        offsetHoursMax: 0,
+        timingDetail: preBolusNote,
+        units: totalBolusU,
+        reason: corrU > 0 ? 'Covers meal carbs + blood sugar correction' : 'Standard single mealtime injection'
+      });
+    } else {
+      if (nowU > 0) {
+        penTimeline.push({
+          doseNum: 1,
+          kind: 'now',
+          whenBadge: 'Mealtime (0h)',
+          offsetHoursMin: 0,
+          offsetHoursMax: 0,
+          timingDetail: preBolusNote,
+          units: nowU,
+          reason: isHeavyFatMeal
+            ? `Covers ${Math.round(upfrontCarbFraction * 100)}% of meal carbs${corrU > 0 ? ' + full BG correction' : ''} (high-fat digestion delay)`
+            : `Covers regular meal carbs${corrU > 0 ? ' + full BG correction' : ''}`
+        });
+      }
+
+      // For very large >= 4 FPU (6–8h) meals where the delayed portion is >= 4 pen steps (and >= 2.0 U),
+      // split into two gentle follow-up injections at +2h and +4h; otherwise use one follow-up injection.
+      const canSplitIntoTwoDelayedShots = fpus >= 4 && extU >= Math.max(2.0, stepU * 4);
+      if (canSplitIntoTwoDelayedShots) {
+        const d2 = floorToStep(extU / 2, stepU);
+        const d3 = Math.max(0, Math.round((extU - d2) * 100) / 100);
+        const nextNum = penTimeline.length + 1;
+        penTimeline.push({
+          doseNum: nextNum,
+          kind: 'delayed',
+          whenBadge: '+2 hrs after meal',
+          offsetHoursMin: 2,
+          offsetHoursMax: 2,
+          timingDetail: '2 hours after first bite',
+          units: d2,
+          reason: 'First half of slow fat & protein coverage (peaks at 3–3.5h)'
+        });
+        penTimeline.push({
+          doseNum: nextNum + 1,
+          kind: 'delayed',
+          whenBadge: '+4 hrs after meal',
+          offsetHoursMin: 4,
+          offsetHoursMax: 4,
+          timingDetail: '4 hours after first bite',
+          units: d3,
+          reason: 'Second half for 6–8h heavy fat/protein tail (check CGM/BG first)'
+        });
+      } else {
+        let whenBadge = '+1.5 hrs after meal';
+        let offMin = 1.5;
+        let offMax = 1.5;
+        let timingDetail = '90 min after first bite';
+        if (fpus >= 4) {
+          whenBadge = '+3 hrs after meal';
+          offMin = 3;
+          offMax = 3;
+          timingDetail = '3 hours after first bite';
+        } else if (fpus >= 3) {
+          whenBadge = '+2.5–3 hrs after meal';
+          offMin = 2.5;
+          offMax = 3;
+          timingDetail = '2.5 to 3 hours after first bite';
+        } else if (fpus >= 2) {
+          whenBadge = '+2 hrs after meal';
+          offMin = 2;
+          offMax = 2;
+          timingDetail = '2 hours after first bite';
+        }
+        penTimeline.push({
+          doseNum: penTimeline.length + 1,
+          kind: 'delayed',
+          whenBadge,
+          offsetHoursMin: offMin,
+          offsetHoursMax: offMax,
+          timingDetail,
+          units: extU,
+          reason: isHeavyFatMeal
+            ? 'Covers remaining 25% delayed carbs + slow fat & protein rise (check CGM/BG first)'
+            : 'Covers delayed fat & protein glucose rise (check CGM/BG first)'
+        });
+      }
+    }
+  }
+
   return {
     bgUnit,
     unitConfig: u,
     equipmentType: settings.equipmentType,
+    isPenMode,
     usesSeparateCorrectAbove: separateCorrAbove,
     stepU,
     maxBolusU,
@@ -780,7 +894,11 @@ export function calculateBolus(inputs, rawSettings) {
     fullWarsawCarbs: Math.round(fullWarsawCarbs * 10) / 10,
     shouldExtend,
     scaledFpuCarbs,
+    adjustedRegularCarbs,
+    adjustedFpuCarbs,
     effectiveCarbs,
+    regularCarbExactU,
+    fpuExactU,
     rawMealExactU: rawMealU,
     rawMealU: Math.round(rawMealU * 100) / 100,
     baseCorrU: Math.round(baseCorrU * 100) / 100,
@@ -801,6 +919,7 @@ export function calculateBolus(inputs, rawSettings) {
     extU,
     extendHours,
     durationLabel,
+    penTimeline,
     preBolusNote,
     statusKind
   };

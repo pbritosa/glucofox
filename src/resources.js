@@ -343,17 +343,20 @@ function renderChapterBodyHtml(chapterId) {
 
         <h3 class="resource-h3" style="font-size:15.5px; margin-top:12px;">The 5 Simple Steps Behind Every Dose</h3>
         <ul class="resource-list" style="margin-bottom:14px;">
-          <li><b>Step 1 — Slow Fat &amp; Protein Carbs (FPUs):</b> Fat has 9 calories per gram and protein has 4 calories per gram. Every <b>100 fat-protein calories = 1 FPU</b>. When a rich meal passes your fat or protein threshold, each FPU adds slow-digesting carb equivalents (starting gently at <b>5g per FPU</b> on the 50% adult scale).</li>
-          <li><b>Step 2 — Food Insulin (with Activity or Sick Mode):</b> Your regular meal carbs and any slow FPU carbs are added together, adjusted up or down if you picked an activity or sick-day mode (like <b>Walk −25%</b> or <b>Sick +25%</b>), and divided by your <b>Carb Ratio</b>.</li>
+          <li><b>Step 1 — Regular Meal Carbs (Food Insulin):</b> Start with the total carbohydrates in your meal, adjust up or down if you picked an activity or sick-day mode (like <b>Walk −25%</b> or <b>Sick +25%</b>), and divide by your <b>Carb Ratio</b>.</li>
+          <li><b>Step 2 — Slow Fat &amp; Protein Add-On (FPUs):</b> Fat has 9 calories per gram and protein has 4 calories per gram. Every <b>100 fat-protein calories = 1 FPU</b>. When a rich meal passes your fat or protein threshold, each FPU adds slow-digesting carb equivalents (starting gently at <b>5g per FPU</b> on the 50% adult scale, also adjusted by your activity/sick mode) divided by your <b>Carb Ratio</b>.</li>
           <li><b>Step 3 — Blood Sugar, CGM Arrow &amp; Active Insulin:</b> If you use a CGM, GlucoFox looks 30 minutes ahead using your trend arrow, compares that number to your <b>Target</b> using your <b>Sensitivity Factor</b>, and subtracts any leftover correction <b>Insulin on Board (IOB)</b>. Below Target, Reverse Correction gently trims meal insulin to help prevent lows.</li>
-          <li><b>Step 4 — Total Dose &amp; Safety Check:</b> Food insulin and blood sugar adjustment are combined, rounded <i>down</i> to your device step size (never rounded up), and checked against your Maximum Bolus safety limit.</li>
-          <li><b>Step 5 — Immediate vs. Extended Timing:</b> Any high blood sugar correction and your regular carbs are taken <b>Right Now (Blue)</b>, while slow fat-protein insulin is delivered <b>Extended over 3–8 hours (Orange)</b>. <i>(On extra-high-fat meals with 35g+ fat, 25% of regular carbs also shift into Extended to match slower stomach digestion.)</i></li>
+          <li><b>Step 4 — Total Dose &amp; Safety Check:</b> Regular carb insulin, slow fat-protein insulin, and blood sugar adjustment are combined, rounded <i>down</i> to your device step size (never rounded up), and checked against your Maximum Bolus safety limit.</li>
+          <li><b>Step 5 — When to Give It (Pump Extended Drip vs. Pen Split Timeline):</b>
+            <b>Pumps</b> deliver regular carbs + any blood sugar correction <b>Right Now (Blue)</b> and drip the slow fat-protein insulin over <b>3–8 hours (Orange)</b>.
+            <b>Insulin Pens</b> show a clear <b>Timed Injection Timeline</b>: <b>Dose 1 at mealtime</b>, followed by a smaller <b>Dose 2 follow-up injection 1.5 to 3 hours later</b> (or <b>+2h &amp; +4h</b> on very large 4+ FPU meals) after checking your CGM/blood sugar.
+          </li>
         </ul>
 
         <div class="worked-example-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
             <span class="card-title" style="font-size:calc(14.5px * var(--font-scale, 1));">🍕 Complete Example (All Options Combined)</span>
-            <span class="badge badge-blue">6.75 U Total</span>
+            <span class="badge badge-blue">6.75 U Pump · 6.5 U Pen</span>
           </div>
           <p style="font-size:calc(12px * var(--font-scale, 1)); color:var(--text-secondary); margin:6px 0 0; line-height:1.45;">
             Imagine sitting down to <b>pizza &amp; chicken salad</b> right after a brisk <b>evening walk</b>, with slightly elevated blood sugar and a rising CGM arrow:
@@ -366,7 +369,7 @@ function renderChapterBodyHtml(chapterId) {
               Sensitivity: <b>50 mg/dL per 1 U</b><br/>
               Target: <b>110 mg/dL</b><br/>
               FPU Scale: <b>50% (5g / FPU)</b><br/>
-              Pump Step / Cap: <b>0.05 U / 15 U</b>
+              Safety Limit: <b>15 U max</b>
             </div>
             <div class="worked-scenario-tile">
               <div style="font-weight:800; color:var(--orange); margin-bottom:3px;">Meal &amp; Glucose Entered</div>
@@ -381,22 +384,23 @@ function renderChapterBodyHtml(chapterId) {
           <div class="worked-step-list">
             <div class="worked-step-item">
               <div class="worked-step-top">
-                <b>1. Slow Fat &amp; Protein Carbs (FPUs)</b>
-                <span class="badge badge-orange" style="font-size:11px;">+15 g slow carbs</span>
+                <b>1. Regular Meal Carbs (with Walk −25%)</b>
+                <span class="badge badge-blue" style="font-size:11px;">4.88 U carbs</span>
               </div>
-              (20g fat &times; 9 = 180 cal) + (30g protein &times; 4 = 120 cal) = <b>300 fat-protein calories</b> &rarr; <b>3.0 FPUs</b>.<br/>
-              Because 20g fat meets the 15g extended threshold, 3.0 FPUs &times; 5g (at 50% scale) adds <b>+15g of slow carbs</b>.
+              Start with your <b>65g regular meal carbs</b>.<br/>
+              Applying <b>Walk (−25%)</b> lowers 65g by a quarter to <b>48.8g carbs</b>.<br/>
+              48.8g &divide; 10g per unit Carb Ratio = <b>4.88 U for regular carbs</b>.<br/>
+              <span style="font-size:11px; opacity:0.88;"><i>(On a <b>Sick +25%</b> day instead of a walk, 65g + 25% would be 81.3g &divide; 10 = 8.13 U.)</i></span>
             </div>
 
             <div class="worked-step-item">
               <div class="worked-step-top">
-                <b>2. Food Insulin (with Walk −25% Mode)</b>
-                <span class="badge badge-blue" style="font-size:11px;">6.00 U food</span>
+                <b>2. Slow Fat &amp; Protein Add-On (FPUs)</b>
+                <span class="badge badge-orange" style="font-size:11px;">+1.12 U FPU</span>
               </div>
-              65g meal carbs + 15g slow carbs = <b>80g combined</b>.<br/>
-              Applying <b>Walk (−25%)</b> lowers 80g by a quarter to <b>60g effective carbs</b>.<br/>
-              60g &divide; 10g per unit Carb Ratio = <b>6.00 U for food</b>.<br/>
-              <span style="font-size:11px; opacity:0.88;"><i>(If you were home sick using <b>Sick +25%</b> instead, 80g + 25% would become 100g &divide; 10 = 10.00 U.)</i></span>
+              (20g fat &times; 9 = 180 cal) + (30g protein &times; 4 = 120 cal) = <b>300 calories</b> &rarr; <b>3.0 FPUs</b>.<br/>
+              At 50% scale (5g per FPU), that adds <b>+15g slow carbs</b>, adjusted by <b>Walk (−25%)</b> to <b>11.2g</b> &divide; 10 = <b>+1.12 U</b>.<br/>
+              <i>Combined food insulin (Step 1 + Step 2) = 4.88 U + 1.12 U = <b>6.00 U</b> (60g total effective carbs).</i>
             </div>
 
             <div class="worked-step-item">
@@ -412,20 +416,24 @@ function renderChapterBodyHtml(chapterId) {
             <div class="worked-step-item">
               <div class="worked-step-top">
                 <b>4. Total Dose &amp; Safety Limit</b>
-                <span class="badge badge-green" style="font-size:11px;">6.75 U total</span>
+                <span class="badge badge-green" style="font-size:11px;">6.75 U (Pump) · 6.5 U (Pen)</span>
               </div>
-              6.00 U (food) + 0.75 U (blood sugar) = <b>6.75 U</b>.<br/>
-              Matches your 0.05 U pump step without rounding up, and sits safely below your <b>15 U safety limit</b>.
+              4.88 U (carbs) + 1.12 U (fat &amp; protein) + 0.75 U (blood sugar) = <b>6.75 U</b> (or rounded down to <b>6.5 U</b> on a half-unit pen) — safely under your <b>15 U safety limit</b>.
             </div>
 
             <div class="worked-step-item">
               <div class="worked-step-top">
-                <b>5. Immediate vs. Extended Split</b>
-                <span class="badge badge-orange" style="font-size:11px;">85% Now / 15% Ext</span>
+                <b>5. When to Give It (Pump vs. Pen Timeline)</b>
+                <span class="badge badge-orange" style="font-size:11px;">85% Now / 15% Later</span>
               </div>
-              <span style="color:var(--blue); font-weight:700;">● Take Right Now (85%): 5.70 U</span> — covers your regular carbs (after the −25% walk reduction) plus 100% of the +0.75 U blood sugar correction (pre-bolus 15–20 min before eating).<br/>
-              <span style="color:var(--orange); font-weight:700;">● Deliver Extended (15%): 1.05 U over 5.0 hours</span> — gently covers the 3.0 FPUs of slow fat &amp; protein digestion.<br/>
-              <span style="font-size:11px; opacity:0.88;"><i>(Note: If the pizza had <b>35g+ of fat</b>, GlucoFox would also move 25% of your regular meal carbs into the Extended portion and recommend dosing right at your first bite.)</i></span>
+              <b>If using an Insulin Pump (0.05 U step):</b><br/>
+              <span style="color:var(--blue); font-weight:700;">● Right Now (85%): 5.70 U</span> (15–20 min before eating) + <span style="color:var(--orange); font-weight:700;">● Extended Drip (15%): 1.05 U over 5.0 hours</span>.<br/>
+              <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-subtle);">
+                <b>If using an Insulin Pen (0.5 U half-unit step):</b><br/>
+                <span style="color:var(--blue); font-weight:700;">● Dose 1 · Mealtime (0h): 5.5 U</span> (15–20 min before eating)<br/>
+                <span style="color:var(--orange); font-weight:700;">● Dose 2 · +2.5 to 3 hrs later: 1.0 U</span> (set a phone timer &amp; check CGM/blood sugar before injecting!)
+              </div>
+              <span style="display:block; margin-top:5px; font-size:11px; opacity:0.88;"><i>(Note: On extra-high-fat meals with <b>35g+ fat</b>, GlucoFox also shifts 25% of your regular meal carbs into the delayed/extended portion and advises dosing right at your first bite.)</i></span>
             </div>
           </div>
 
@@ -496,9 +504,26 @@ function renderChapterBodyHtml(chapterId) {
 
     case 'pumps-pens':
       return `
+        <p class="resource-p">
+          Insulin pumps can drip an extended bolus continuously over 3–8 hours, whereas insulin pens deliver discrete injections. Clinical trials (<b>Campbell et al., <i>Diabetes Care</i> 2016</b>) and <b>ISPAD / NHS / Katie Bartel RD</b> guidelines recommend replicating an extended bolus on pens with a <b>Timed Split Injection</b>:
+        </p>
+        <ul class="resource-list" style="margin-bottom:12px;">
+          <li><b>Insulin Pumps (Extended / Dual-Wave Bolus):</b> Program the <b>Immediate % / Extended %</b> and <b>Duration Hours</b> shown on the Blue/Orange split bar. <i>(On Automated/AID pumps where extended boluses are disabled in auto mode, many users briefly use Manual Mode for heavy FPU meals or log delayed slow-carb entries per their clinician's advice.)</i></li>
+          <li><b>Why Timed Delayed Pen Injections Work:</b> Standard rapid-acting pen insulin peaks <b>60–90 minutes after injection</b> and fades by 3–4 hours. Taking a smaller follow-up pen dose <b>1.5 to 3 hours after starting a rich meal</b> places its peak right at hours <b>2.5 to 4.5</b>—catching the late fat/protein rise without causing an early low!</li>
+        </ul>
+
+        <div class="resource-formula-callout">
+          <b>🖊️ GlucoFox Pen Split-Dose Timeline (Automatic in Pen Mode):</b><br/>
+          &bull; <b>Dose 1 — At Mealtime (0h):</b> Give the <b>Blue (Immediate)</b> dose before eating (or right at first bite when fat &ge; 35g).<br/>
+          &bull; <b>1.0–1.99 FPUs (3h tail):</b> Give <b>Dose 2</b> at <b>+1.5 hours</b> (90 min after first bite).<br/>
+          &bull; <b>2.0–2.99 FPUs (4h tail):</b> Give <b>Dose 2</b> at <b>+2 hours</b> after first bite.<br/>
+          &bull; <b>3.0–3.99 FPUs (5h tail, e.g. pizza):</b> Give <b>Dose 2</b> at <b>+2.5 to 3 hours</b> after first bite.<br/>
+          &bull; <b>4.0+ FPUs (6–8h heavy meal):</b> Give <b>Dose 2</b> at <b>+3 hours</b> (or split larger delayed doses &ge;2 U across <b>+2 hours</b> and <b>+4 hours</b>).
+        </div>
+
         <ul class="resource-list">
-          <li><b>Insulin Pumps (Manual Mode / Extended / Dual-Wave Bolus):</b> Set your dosing increment to <code>0.05 U</code> (or <code>0.1 U</code>). When an Extended Split activates, program the <b>Immediate % / Extended %</b> and <b>Duration Hours</b> shown on the Blue/Orange split bar. <i>(Note: Automated/AID modes often disable native extended boluses; many AID users switch briefly to Manual Mode for heavy FPU meals or log delayed slow-carb entries per their clinician's guidance.)</i></li>
-          <li><b>Multiple Daily Injections (MDI) / Smart Pens:</b> Select <b>Insulin Pen / MDI</b> in Step 2 (<code>0.5 U</code> or <code>0.1 U</code> increment). Because pens cannot drip insulin continuously over 4 hours, MDI users who dose for fat/protein typically discuss delivering the <b>Immediate</b> portion upfront and evaluating a smaller follow-up dose 1.5–2.5 hours later based on CGM readings with their care team.</li>
+          <li><b>Essential Pen Safety Check:</b> Unlike a pump drip that can be canceled mid-way, a pen injection cannot be undone. Always set a phone reminder and <b>check your CGM or blood sugar before injecting Dose 2</b>—if glucose is dropping or below ~95 mg/dL (5.3 mmol/L), hold or reduce the follow-up shot.</li>
+          <li><b>Exact Pen Dial Rounding:</b> Every shot on the Pen Timeline automatically rounds to your exact pen increment (<code>0.1 U</code> smart pen, <code>0.5 U</code> half-unit pen, or <code>1.0 U</code> whole-unit pen).</li>
         </ul>
       `;
 
@@ -509,6 +534,11 @@ function renderChapterBodyHtml(chapterId) {
           <a class="ref-link-item" href="https://www.katiebartel.ca/2021/08/12/calculating-fat-protein-math-for-type-1-diabetes/" target="_blank" rel="noopener noreferrer">
             <div class="ref-link-title">Katie Bartel, RD CDE (2021) &nearr;</div>
             <div class="ref-link-sub"><i>Calculating Fat &amp; Protein Math for Type 1 Diabetes</i> — Practical adult 50% FPU scaling &amp; extended duration tiers.</div>
+          </a>
+
+          <a class="ref-link-item" href="https://doi.org/10.2337/dc16-0709" target="_blank" rel="noopener noreferrer">
+            <div class="ref-link-title">Campbell MD, Walker M, King D, et al. (2016) &middot; <i>Diabetes Care</i> &nearr;</div>
+            <div class="ref-link-sub"><i>Secondary Postprandial Bolus Injection at 3 Hours on MDI</i> — Clinical trial demonstrating timed delayed pen injections prevent late high-fat hyperglycemia without hypoglycemia.</div>
           </a>
 
           <a class="ref-link-item" href="https://pubmed.ncbi.nlm.nih.gov/22040840/" target="_blank" rel="noopener noreferrer">
