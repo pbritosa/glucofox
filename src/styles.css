@@ -692,6 +692,8 @@ html, body {
   text-transform: uppercase;
   padding: 3px 9px;
   border-radius: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .io-stage-input {
@@ -1230,6 +1232,8 @@ html, body {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-green { background: var(--green-soft); color: var(--green); }

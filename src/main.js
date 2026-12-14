@@ -552,8 +552,8 @@ function renderCalculatorView() {
     <!-- TOP SECTION: 1. INPUTS                                -->
     <!-- ===================================================== -->
     <div class="card calc-input-card">
-      <div class="card-header-row">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div class="card-header-row" style="align-items:flex-start;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; flex:1; min-width:0;">
           <span class="io-stage-pill io-stage-input">${escapeHtml(t(lang, 'inputsTag'))}</span>
           <span class="card-title">${escapeHtml(t(lang, 'inputsTitle'))}</span>
         </div>
@@ -715,8 +715,8 @@ function renderResultCardInner(res, corrStr, statusPill, ticks) {
 
   return `
     <div class="card calc-output-card">
-      <div class="card-header-row">
-        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+      <div class="card-header-row" style="align-items:flex-start;">
+        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; flex:1; min-width:0;">
           <span class="io-stage-pill io-stage-output">${escapeHtml(t(lang, 'outputsTag'))}</span>
           <span class="section-caps">${escapeHtml(t(lang, 'recBolusCaps', { step: res.stepU }))}</span>
         </div>
