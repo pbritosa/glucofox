@@ -119,10 +119,10 @@ html, body {
 .app-shell {
   max-width: 468px;
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top, 12px) + 10px) 16px calc(env(safe-area-inset-bottom, 16px) + 32px);
+  padding: calc(env(safe-area-inset-top, 12px) + 12px) 16px calc(env(safe-area-inset-bottom, 16px) + 38px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .onboarding-shell {
@@ -243,7 +243,7 @@ html, body {
 .card {
   background: var(--bg-card);
   border-radius: 18px;
-  padding: 16px;
+  padding: 20px 18px;
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-card);
 }
@@ -588,12 +588,12 @@ html, body {
   background: linear-gradient(155deg, var(--orange-soft), var(--bg-card) 85%);
   color: var(--text-primary);
   border-radius: 14px;
-  padding: 12px 13px;
-  margin: 0 0 10px;
+  padding: 14px 14px;
+  margin: 0 0 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   text-align: left;
   transition: transform 0.12s ease, border-color 0.14s ease;
 }
@@ -604,12 +604,12 @@ html, body {
   background: linear-gradient(155deg, var(--blue-soft), var(--bg-card) 85%);
   color: var(--text-primary);
   border-radius: 14px;
-  padding: 13px 13px;
-  margin: 0 0 10px;
+  padding: 14px 14px;
+  margin: 0 0 12px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   text-align: left;
   box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
   transition: transform 0.12s ease, border-color 0.14s ease;
@@ -983,7 +983,7 @@ html, body {
 /* Spaced 4-Section Parameter Cards (Anti-Overwhelm Layout) */
 .param-section-card {
   margin-top: 8px;
-  padding: 18px 16px;
+  padding: 21px 18px;
   border-top-width: 3.5px;
   border-top-style: solid;
 }
@@ -1089,9 +1089,9 @@ html, body {
 
 .explainer-lead {
   font-size: calc(13px * var(--font-scale, 1));
-  line-height: 1.52;
+  line-height: 1.55;
   color: var(--text-secondary);
-  margin: 0 0 12px;
+  margin: 0 0 16px;
 }
 
 .explainer-lead b {
@@ -1101,17 +1101,40 @@ html, body {
 .readme-pillars {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  margin-bottom: 14px;
+  gap: 13px;
+  margin-bottom: 18px;
 }
 
 .readme-pillar {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   background: var(--bg-well);
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 14px 14px;
+  border-radius: 13px;
+}
+
+.pillar-actions-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pillar-video-chip {
+  border: 1px solid rgba(249, 115, 22, 0.36);
+  background: var(--orange-soft);
+  color: var(--orange);
+  font-size: calc(11.5px * var(--font-scale, 1));
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .pillar-num {
@@ -1140,12 +1163,12 @@ html, body {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .pillar-desc {
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: calc(12px * var(--font-scale, 1));
+  line-height: 1.5;
   color: var(--text-secondary);
 }
 
@@ -1162,7 +1185,7 @@ html, body {
 .tag-opt { background: var(--green-soft); color: var(--green); }
 
 .readme-links-box {
-  padding-top: 12px;
+  padding-top: 15px;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -1551,8 +1574,8 @@ html, body {
 .dual-well-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 11px;
 }
 
 .input-well {
@@ -1561,13 +1584,13 @@ html, body {
   gap: 11px;
   background: var(--bg-well);
   border-radius: 13px;
-  padding: 10px 13px;
+  padding: 11px 13px;
   border: 1.5px solid transparent;
   cursor: text;
 }
 
 .input-well + .input-well {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .dual-well-row .input-well + .input-well {

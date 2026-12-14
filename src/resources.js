@@ -52,193 +52,183 @@ export function renderReadMeSummaryCardHtml(lang = 'en') {
   const headings = {
     en: {
       title: '📖 How GlucoFox Works',
-      badge: '4 Building Blocks',
-      lead: 'Standard bolus calculators only look at <b>carbohydrates</b> and your <b>current blood sugar</b>. GlucoFox combines <b>four clear building blocks</b>—and lets you turn off any optional block you don\'t use:',
+      badge: '4 Components',
+      lead: 'GlucoFox calculates meal and correction insulin from four components. Optional components can be turned off at any time.',
       req: 'Required',
       opt: 'Optional',
+      learnMore: 'Learn more',
+      fpuVideoBtn: '🎬 1-min FPU video',
       p1Title: 'Core Carbs & Glucose Correction',
-      p1Desc: 'Adapts to your equipment: <b>ICR</b>, <b>ISF</b>, and <b>Target</b> for all pumps & pens (plus Omnipod\'s optional <b>Correct Above</b> threshold).',
+      p1Desc: 'Uses your Carb Ratio (ICR), Sensitivity (ISF), and Target Glucose across pumps and pens (plus Correct Above for Omnipod).',
       p2Title: 'Fat & Protein Extended Split (FPU)',
-      p2Desc: 'Uses the Warsaw / Katie Bartel RD <b>Fat-Protein Unit</b> model to add gentle extended insulin over <b>3–8 hours</b> for heavy meals.',
-      p3Title: 'CGM Trend Arrow Projection',
-      p3Desc: 'Projects 30-minute glucose direction across all four arrows (<b>↓ ↘ ↗ ↑</b>). Using fingersticks only? Toggle it off in one tap.',
+      p2Desc: 'Adds delayed insulin coverage over 3–8 hours (or a timed follow-up pen dose) for high-fat and high-protein meals.',
+      p3Title: 'CGM Trend Arrows',
+      p3Desc: 'Adjusts for 30-minute glucose direction across all four arrows (↓ ↘ ↗ ↑). Can be turned off for fingerstick-only use.',
       p4Title: 'Sensitivity Modes (−% & +%)',
-      p4Desc: 'Custom percentage adjustments—reduce doses for workouts (<b>Walk −25%</b>, <b>Gym −40%</b>) or boost doses on resistant days (<b>Sick +25%</b>).',
-      exploreCaps: 'LEARNING CENTER & 1-MINUTE VIDEO',
-      vidTitle: 'Watch: What Is an FPU? (1-Min Video)',
-      vidSub: 'Visual guide to why rich meals rise hours later',
-      browseAllBtn: '📚 Browse All 6 Learning Guides'
+      p4Desc: 'Applies custom percentage reductions or increases for exercise and illness (e.g. Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: 'Browse all learning guides'
     },
     es: {
       title: '📖 Cómo Funciona GlucoFox',
-      badge: '4 Bloques',
-      lead: 'Las calculadoras comunes solo miran los <b>carbohidratos</b> y tu <b>glucosa actual</b>. GlucoFox combina <b>cuatro bloques claros</b>—y puedes desactivar cualquier bloque opcional:',
+      badge: '4 Componentes',
+      lead: 'GlucoFox calcula la insulina de comidas y corrección a partir de cuatro componentes. Los opcionales pueden desactivarse en cualquier momento.',
       req: 'Obligatorio',
       opt: 'Opcional',
+      learnMore: 'Saber más',
+      fpuVideoBtn: '🎬 Video FPU (1 min)',
       p1Title: 'Carbohidratos Base y Corrección',
-      p1Desc: 'Se adapta a tu equipo: <b>ICR</b>, <b>ISF</b> y <b>Objetivo</b> en bombas y plumas (más el umbral <b>Corregir Sobre</b> de Omnipod).',
-      p2Title: 'Bolo Extendido por Grasas y Proteínas (FPU)',
-      p2Desc: 'Usa el modelo <b>FPU</b> (Varsovia / Katie Bartel RD) para sugerir insulina suave durante <b>3–8 horas</b> en comidas ricas.',
-      p3Title: 'Proyección de Flechas del Sensor (MCG)',
-      p3Desc: 'Proyecta hacia dónde va tu glucosa en <b>30 minutos</b> (<b>↓ ↘ ↗ ↑</b>). ¿Solo usas glucómetro capilar? Apágalo en un toque.',
+      p1Desc: 'Usa tu ratio (ICR), sensibilidad (ISF) y objetivo en bombas y plumas (más Corregir Sobre en Omnipod).',
+      p2Title: 'División por Grasas y Proteínas (FPU)',
+      p2Desc: 'Añade cobertura extendida de 3–8 horas (o dosis de seguimiento en pluma) para comidas altas en grasa o proteína.',
+      p3Title: 'Flechas de Tendencia MCG',
+      p3Desc: 'Ajusta según la proyección a 30 minutos en las cuatro flechas (↓ ↘ ↗ ↑). Puede apagarse si solo usas glucómetro.',
       p4Title: 'Modos de Sensibilidad (−% y +%)',
-      p4Desc: 'Ajustes en porcentaje—reduce en ejercicio (<b>Caminata −25%</b>, <b>Gimnasio −40%</b>) o aumenta en enfermedad (<b>Enfermo +25%</b>).',
-      exploreCaps: 'CENTRO DE APRENDIZAJE Y VIDEO DE 1 MINUTO',
-      vidTitle: 'Ver: ¿Qué es una FPU? (Video de 1 min)',
-      vidSub: 'Guía visual sobre subidas tardías por grasa y proteína',
-      browseAllBtn: '📚 Ver todas las guías del glosario'
+      p4Desc: 'Aplica reducciones o aumentos porcentuales para ejercicio o enfermedad (ej. Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: 'Ver todas las guías de aprendizaje'
     },
     'pt-BR': {
       title: '📖 Como o GlucoFox Funciona',
-      badge: '4 Blocos',
-      lead: 'Calculadoras comuns olham apenas <b>carboidratos</b> e a <b>glicemia atual</b>. O GlucoFox combina <b>quatro blocos claros</b>—e você pode desligar qualquer bloco opcional:',
+      badge: '4 Componentes',
+      lead: 'O GlucoFox calcula a insulina de refeição e correção com quatro componentes. Os opcionais podem ser desativados a qualquer momento.',
       req: 'Obrigatório',
       opt: 'Opcional',
+      learnMore: 'Saiba mais',
+      fpuVideoBtn: '🎬 Vídeo FPU (1 min)',
       p1Title: 'Carboidratos e Correção de Glicemia',
-      p1Desc: 'Adapta-se ao seu aparelho: <b>ICR</b>, <b>ISF</b> e <b>Meta</b> para bombas e canetas (mais o limite <b>Corrigir Acima</b> do Omnipod).',
-      p2Title: 'Divisão Estendida de Gordura e Proteína (FPU)',
-      p2Desc: 'Usa o modelo <b>FPU</b> (Varsóvia / Katie Bartel RD) para sugerir insulina suave por <b>3–8 horas</b> em refeições pesadas.',
-      p3Title: 'Projeção das Setas do Sensor (CGM)',
-      p3Desc: 'Projeta a direção da glicemia em <b>30 minutos</b> (<b>↓ ↘ ↗ ↑</b>). Usa apenas ponta de dedo? Desative com um toque.',
+      p1Desc: 'Usa sua relação (ICR), sensibilidade (ISF) e meta em bombas e canetas (mais Corrigir Acima no Omnipod).',
+      p2Title: 'Divisão de Gordura e Proteína (FPU)',
+      p2Desc: 'Adiciona cobertura estendida de 3–8 horas (ou dose complementar na caneta) para refeições ricas em gordura e proteína.',
+      p3Title: 'Setas de Tendência do Sensor (CGM)',
+      p3Desc: 'Ajusta pela direção de 30 minutos nas quatro setas (↓ ↘ ↗ ↑). Pode ser desligado para uso apenas com ponta de dedo.',
       p4Title: 'Modos de Sensibilidade (−% e +%)',
-      p4Desc: 'Ajustes percentuais—reduza em treinos (<b>Walk −25%</b>, <b>Gym −40%</b>) ou aumente em dias resistentes (<b>Sick +25%</b>).',
-      exploreCaps: 'CENTRAL DE APRENDIZADO E VÍDEO DE 1 MINUTO',
-      vidTitle: 'Assistir: O que é FPU? (Vídeo de 1 min)',
-      vidSub: 'Guia visual sobre altas tardias de gorduras e proteínas',
-      browseAllBtn: '📚 Ver todos os 6 guias explicativos'
+      p4Desc: 'Aplica reduções ou aumentos percentuais para exercício e doença (ex.: Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: 'Ver todos os guias de aprendizado'
     },
     'pt-PT': {
       title: '📖 Como Funciona o GlucoFox',
-      badge: '4 Blocos',
-      lead: 'As calculadoras comuns olham apenas para os <b>hidratos de carbono</b> e a <b>glicemia atual</b>. O GlucoFox combina <b>quatro blocos claros</b>—podendo desligar qualquer bloco opcional:',
+      badge: '4 Componentes',
+      lead: 'O GlucoFox calcula a insulina de refeição e correção através de quatro componentes. Os opcionais podem ser desligados a qualquer momento.',
       req: 'Obrigatório',
       opt: 'Opcional',
+      learnMore: 'Saber mais',
+      fpuVideoBtn: '🎬 Vídeo FPU (1 min)',
       p1Title: 'Hidratos Base e Correção da Glicemia',
-      p1Desc: 'Adapta-se ao seu dispositivo: <b>ICR</b>, <b>ISF</b> e <b>Alvo</b> para bombas e canetas (mais o limiar <b>Corrigir Acima</b> da Omnipod).',
-      p2Title: 'Bólus Prolongado de Gordura e Proteína (FPU)',
-      p2Desc: 'Aplica o modelo <b>FPU</b> (Varsóvia / Katie Bartel RD) para sugerir insulina suave ao longo de <b>3–8 horas</b> em refeições ricas.',
-      p3Title: 'Projeção das Setas do Sensor (MCG)',
-      p3Desc: 'Projeta a direção da glicemia a <b>30 minutos</b> (<b>↓ ↘ ↗ ↑</b>). Usa apenas picada no dedo? Desligue num toque.',
+      p1Desc: 'Utiliza o seu rácio (ICR), sensibilidade (ISF) e alvo em bombas e canetas (mais Corrigir Acima na Omnipod).',
+      p2Title: 'Divisão de Gordura e Proteína (FPU)',
+      p2Desc: 'Adiciona cobertura prolongada de 3–8 horas (ou dose complementar na caneta) em refeições ricas em gordura e proteína.',
+      p3Title: 'Setas de Tendência do Sensor (MCG)',
+      p3Desc: 'Ajusta pela projeção a 30 minutos nas quatro setas (↓ ↘ ↗ ↑). Pode ser desligado se usar apenas picada no dedo.',
       p4Title: 'Modos de Sensibilidade (−% e +%)',
-      p4Desc: 'Ajustes percentuais—reduza no exercício (<b>Walk −25%</b>, <b>Gym −40%</b>) ou aumente em dias de doença (<b>Sick +25%</b>).',
-      exploreCaps: 'CENTRO DE APRENDIZAGEM E VÍDEO DE 1 MINUTO',
-      vidTitle: 'Ver: O que é uma FPU? (Vídeo de 1 min)',
-      vidSub: 'Guia visual sobre subidas tardias de gordura e proteína',
-      browseAllBtn: '📚 Ver todos os 6 guias do glossário'
+      p4Desc: 'Aplica reduções ou aumentos percentuais para exercício e doença (ex.: Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: 'Ver todos os guias de aprendizagem'
     },
     'zh-CN': {
-      title: '📖 GlucoFox 计算原理',
-      badge: '4 大模块',
-      lead: '普通计算器只看<b>碳水化合物</b>和<b>当前血糖</b>。GlucoFox 结合<b>四个清晰模块</b>——任何您不需要的可选模块都可以随时关闭：',
+      title: '📖 GlucoFox 计算构成',
+      badge: '4 个部分',
+      lead: 'GlucoFox 通过以下四个部分计算餐前与校正胰岛素剂量。所有可选部分均可随时关闭。',
       req: '必填',
       opt: '可选',
+      learnMore: '了解更多',
+      fpuVideoBtn: '🎬 1分钟 FPU 短片',
       p1Title: '基础碳水与血糖校正',
-      p1Desc: '自动适配您的设备：所有胰岛素泵和笔通用的 <b>ICR</b>、<b>ISF</b> 与<b>目标血糖</b>（以及 Omnipod 专属的<b>起矫阈值</b>）。',
-      p2Title: '脂肪与蛋白质延长剂量 (FPU)',
-      p2Desc: '采用华沙 / Katie Bartel 营养师 <b>FPU 脂蛋白模型</b>，为高脂高蛋白餐食规划 <b>3–8 小时</b>的温和延长剂量。',
-      p3Title: '动态血糖 (CGM) 趋势箭头预测',
-      p3Desc: '根据四个方向箭头 (<b>↓ ↘ ↗ ↑</b>) 预测 30 分钟血糖走向。只用指尖血？一键即可关闭。',
+      p1Desc: '使用您的碳水系数 (ICR)、敏感系数 (ISF) 和目标血糖（Omnipod 另含起矫阈值）。',
+      p2Title: '脂肪与蛋白质延迟剂量 (FPU)',
+      p2Desc: '针对高脂高蛋白餐食，规划 3–8 小时延长输注或胰岛素笔延迟补充剂量。',
+      p3Title: '动态血糖 (CGM) 趋势箭头',
+      p3Desc: '按四个方向箭头 (↓ ↘ ↗ ↑) 计算 30 分钟血糖趋势调整；仅测指尖血时可关闭。',
       p4Title: '敏感度调节模式 (−% 与 +%)',
-      p4Desc: '自定义百分比调节——运动时减少剂量 (<b>Walk −25%</b>、<b>Gym −40%</b>)，生病或抵抗时增加剂量 (<b>Sick +25%</b>)。',
-      exploreCaps: '学习中心与 1 分钟动画短片',
-      vidTitle: '观看：什么是脂蛋白单位 FPU？(1分钟短片)',
-      vidSub: '直观了解丰盛餐食为何在几小时后升高血糖',
-      browseAllBtn: '📚 浏览全部 6 篇学习指南'
+      p4Desc: '按自定义百分比减少或增加剂量，适用于运动或生病日（如 Walk −25%、Gym −40%、Sick +25%）。',
+      browseAllBtn: '浏览所有学习指南'
     },
     'zh-TW': {
-      title: '📖 GlucoFox 運作原理',
-      badge: '4 大模組',
-      lead: '一般計算機只看<b>碳水化合物</b>與<b>目前血糖</b>。GlucoFox 結合<b>四大清晰模組</b>——任何不使用的選用模組皆可一鍵關閉：',
+      title: '📖 GlucoFox 計算構成',
+      badge: '4 個部分',
+      lead: 'GlucoFox 透過以下四個部分計算餐前與校正胰島素劑量。所有選用部分皆可隨時關閉。',
       req: '必填',
       opt: '選用',
+      learnMore: '了解更多',
+      fpuVideoBtn: '🎬 1分鐘 FPU 影片',
       p1Title: '基礎碳水與血糖校正',
-      p1Desc: '自動適配您的裝置：所有幫浦與胰島素筆通用的 <b>ICR</b>、<b>ISF</b> 與<b>目標血糖</b>（加上 Omnipod 專屬的<b>校正門檻</b>）。',
-      p2Title: '脂肪與蛋白質延長劑量 (FPU)',
-      p2Desc: '採用華沙 / Katie Bartel 營養師 <b>FPU 脂蛋白模型</b>，為豐盛餐點規劃 <b>3–8 小時</b>的溫和延長輸注。',
-      p3Title: 'CGM 血糖趨勢箭頭預測',
-      p3Desc: '依四種趨勢箭頭 (<b>↓ ↘ ↗ ↑</b>) 預測 30 分鐘血糖走向。僅用指尖採血？一鍵即可關閉。',
+      p1Desc: '使用您的碳水係數 (ICR)、敏感度係數 (ISF) 與目標血糖（Omnipod 另含校正門檻）。',
+      p2Title: '脂肪與蛋白質延遲劑量 (FPU)',
+      p2Desc: '針對高脂高蛋白餐點，規劃 3–8 小時延長輸注或胰島素筆延遲補充劑量。',
+      p3Title: 'CGM 血糖趨勢箭頭',
+      p3Desc: '依四種趨勢箭頭 (↓ ↘ ↗ ↑) 計算 30 分鐘血糖變化調整；僅用指尖採血時可關閉。',
       p4Title: '敏感度調節模式 (−% 與 +%)',
-      p4Desc: '自訂百分比調整——運動時減少劑量 (<b>Walk −25%</b>、<b>Gym −40%</b>)，生病阻抗時增加劑量 (<b>Sick +25%</b>)。',
-      exploreCaps: '學習中心與 1 分鐘短片',
-      vidTitle: '觀看：什麼是 FPU？(1分鐘影片)',
-      vidSub: '圖解為何高脂高蛋白餐點會在數小時後升糖',
-      browseAllBtn: '📚 瀏覽全部 6 篇學習指南'
+      p4Desc: '依自訂百分比減少或增加劑量，適用於運動或生病日（如 Walk −25%、Gym −40%、Sick +25%）。',
+      browseAllBtn: '瀏覽所有學習指南'
     },
     vi: {
-      title: '📖 Cách GlucoFox Hoạt động',
+      title: '📖 Cơ chế Tính của GlucoFox',
       badge: '4 Thành phần',
-      lead: 'Máy tính thông thường chỉ xét <b>tinh bột (carb)</b> và <b>đường huyết hiện tại</b>. GlucoFox kết hợp <b>bốn phần rõ ràng</b>—và cho phép tắt bất kỳ phần tùy chọn nào bạn không dùng:',
+      lead: 'GlucoFox tính liều insulin bữa ăn và hiệu chỉnh từ bốn thành phần dưới đây. Các phần tùy chọn có thể tắt bất cứ lúc nào.',
       req: 'Bắt buộc',
       opt: 'Tùy chọn',
+      learnMore: 'Tìm hiểu thêm',
+      fpuVideoBtn: '🎬 Video FPU 1 phút',
       p1Title: 'Carb Cơ bản & Hiệu chỉnh Đường huyết',
-      p1Desc: 'Tương thích thiết bị của bạn: <b>ICR</b>, <b>ISF</b> và <b>Mục tiêu</b> cho mọi bơm & bút tiêm (thêm ngưỡng <b>Correct Above</b> riêng cho Omnipod).',
+      p1Desc: 'Dùng tỷ lệ Carb (ICR), độ nhạy (ISF) và Mục tiêu cho bơm & bút tiêm (thêm ngưỡng Correct Above cho Omnipod).',
       p2Title: 'Chia liều Kéo dài Béo & Đạm (FPU)',
-      p2Desc: 'Áp dụng mô hình <b>Đơn vị Béo-Đạm</b> (Warsaw / Katie Bartel RD) để gợi ý liều kéo dài nhẹ nhàng trong <b>3–8 giờ</b>.',
-      p3Title: 'Dự báo Mũi tên Xu hướng CGM',
-      p3Desc: 'Dự báo hướng đi đường huyết sau <b>30 phút</b> (<b>↓ ↘ ↗ ↑</b>). Chỉ thử máu đầu ngón tay? Tắt gọn bằng một chạm.',
+      p2Desc: 'Bổ sung liều kéo dài 3–8 giờ (hoặc mũi tiêm bút bổ sung theo giờ) cho bữa ăn giàu đạm và chất béo.',
+      p3Title: 'Mũi tên Xu hướng CGM',
+      p3Desc: 'Điều chỉnh theo xu hướng đường huyết 30 phút qua bốn mũi tên (↓ ↘ ↗ ↑). Có thể tắt nếu chỉ đo máu đầu ngón tay.',
       p4Title: 'Chế độ Nhạy cảm (−% & +%)',
-      p4Desc: 'Tùy chỉnh phần trăm—giảm liều khi tập luyện (<b>Walk −25%</b>, <b>Gym −40%</b>) hoặc tăng liều ngày ốm (<b>Sick +25%</b>).',
-      exploreCaps: 'TRUNG TÂM KIẾN THỨC & VIDEO 1 PHÚT',
-      vidTitle: 'Xem: FPU là gì? (Video 1 phút)',
-      vidSub: 'Giải thích trực quan vì sao bữa ăn giàu đạm-béo tăng đường muộn',
-      browseAllBtn: '📚 Xem tất cả 6 bài hướng dẫn'
+      p4Desc: 'Áp dụng mức giảm hoặc tăng phần trăm cho vận động và ngày ốm (ví dụ: Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: 'Xem tất cả hướng dẫn học tập'
     },
     ko: {
-      title: '📖 GlucoFox 작동 원리',
-      badge: '4가지 핵심 요소',
-      lead: '일반 계산기는 <b>탄수화물</b>과 <b>현재 혈당</b>만 계산합니다. GlucoFox는 <b>네 가지 명확한 요소</b>를 결합하며, 사용하지 않는 선택 기능은 언제든 끌 수 있습니다:',
+      title: '📖 GlucoFox 계산 구성',
+      badge: '4가지 구성',
+      lead: 'GlucoFox는 네 가지 요소를 바탕으로 식사 및 교정 인슐린을 계산합니다. 선택 기능은 언제든 끌 수 있습니다.',
       req: '필수',
       opt: '선택',
+      learnMore: '자세히 보기',
+      fpuVideoBtn: '🎬 1분 FPU 영상',
       p1Title: '기본 탄수화물 및 혈당 교정',
-      p1Desc: '사용 기기에 맞춘 <b>ICR</b>, <b>ISF</b>, <b>목표 혈당</b> 설정 (Omnipod 전용 <b>교정 시작 기준</b> 포함).',
-      p2Title: '지방·단백질 연장 분할 주입 (FPU)',
-      p2Desc: '바르샤바 / Katie Bartel RD의 <b>FPU 모델</b>을 적용해 고지방·고단백 식사 시 <b>3~8시간</b>에 걸친 완만한 연장 용량을 제안합니다.',
-      p3Title: 'CGM 추세 화살표 30분 예측',
-      p3Desc: '네 가지 추세 화살표(<b>↓ ↘ ↗ ↑</b>)로 30분 뒤 혈당 변화를 반영합니다. 채혈기만 사용한다면 한 번에 끌 수 있습니다.',
+      p1Desc: '펌프와 펜에 맞춰 탄수화물 비(ICR), 교정계수(ISF), 목표 혈당(Omnipod 교정 기준 포함)을 적용합니다.',
+      p2Title: '지방·단백질 분할 용량 (FPU)',
+      p2Desc: '고지방·고단백 식사 시 3~8시간 연장 주입(또는 인슐린 펜 시간차 추가 주사) 용량을 계산합니다.',
+      p3Title: 'CGM 추세 화살표',
+      p3Desc: '네 가지 화살표(↓ ↘ ↗ ↑)로 30분 혈당 변화량을 반영하며, 채혈기만 사용할 경우 끌 수 있습니다.',
       p4Title: '민감도 조절 모드 (−% 및 +%)',
-      p4Desc: '운동 시 감량(<b>Walk −25%</b>, <b>Gym −40%</b>)하거나 아픈 날 증량(<b>Sick +25%</b>)하는 맞춤 비율 프리셋입니다.',
-      exploreCaps: '학습 센터 및 1분 설명 영상',
-      vidTitle: '영상 보기: FPU란 무엇인가요? (1분 영상)',
-      vidSub: '기름진 식사 후 몇 시간 뒤 혈당이 오르는 이유',
-      browseAllBtn: '📚 6가지 학습 가이드 모두 보기'
+      p4Desc: '운동이나 아픈 날에 맞춰 비율을 감량 또는 증량합니다 (예: Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: '모든 학습 가이드 보기'
     },
     ar: {
-      title: '📖 كيف يعمل GlucoFox',
-      badge: '4 ركائز واضحة',
-      lead: 'تنظر الحاسبات التقليدية فقط إلى <b>الكربوهيدرات</b> و<b>سكر الدم الحالي</b>. يجمع GlucoFox بين <b>أربع ركائز واضحة</b>—ويمكنك إيقاف أي ميزة اختيارية لا تستخدمها بلمسة واحدة:',
+      title: '📖 آلية الحساب في GlucoFox',
+      badge: '4 مكوّنات',
+      lead: 'يحسب GlucoFox أنسولين الوجبات والتصحيح عبر أربعة مكوّنات. يمكن إيقاف أي مكوّن اختياري في أي وقت.',
       req: 'أساسي',
       opt: 'اختياري',
+      learnMore: 'اعرف المزيد',
+      fpuVideoBtn: '🎬 فيديو FPU (دقيقة)',
       p1Title: 'الكربوهيدرات الأساسية وتصحيح السكر',
-      p1Desc: 'يتكيّف مع جهازك: معامل الكربوهيدرات <b>ICR</b> والتصحيح <b>ISF</b> و<b>الهدف</b> لكل المضخات والأقلام (مع حد <b>التصحيح أعلى من</b> الخاص بـ Omnipod).',
-      p2Title: 'الجرعة الممتدة للدهون والبروتين (FPU)',
-      p2Desc: 'يطبّق نموذج <b>وحدات الدهون والبروتين</b> (وارسو / Katie Bartel RD) لتوزيع أنسولين لطيف على مدى <b>3–8 ساعات</b> للوجبات الدسمة.',
-      p3Title: 'توقّع أسهم اتجاه حساس السكر (CGM)',
-      p3Desc: 'يتوقّع مسار السكر خلال <b>30 دقيقة</b> عبر الأسهم الأربعة (<b>↓ ↘ ↗ ↑</b>). تستخدم وخز الأصابع فقط؟ أوقفه بلمسة واحدة.',
-      p4Title: 'أوضاع الحساسية والنشاط (−% و+%)',
-      p4Desc: 'نسب مئوية مخصّصة—لتقليل الجرعة مع الرياضة (<b>Walk −25%</b>، <b>Gym −40%</b>) أو زيادتها أيام المرض (<b>Sick +25%</b>).',
-      exploreCaps: 'مركز التعلّم وفيديو الدقيقة الواحدة',
-      vidTitle: 'شاهد: ما هي وحدات الدهون والبروتين FPU؟ (دقيقة واحدة)',
-      vidSub: 'شرح مرئي مبسّط لسبب ارتفاع السكر بعد ساعات من الوجبات الدسمة',
-      browseAllBtn: '📚 استعراض جميع الأدلة التعليمية الستة'
+      p1Desc: 'يعتمد معامل الكربوهيدرات (ICR) والتصحيح (ISF) والهدف للمضخات والأقلام (مع حد التصحيح الخاص بـ Omnipod).',
+      p2Title: 'تقسيم الدهون والبروتين (FPU)',
+      p2Desc: 'يضيف تغطية ممتدة لمدة 3–8 ساعات (أو جرعة قلم لاحقة مؤقّتة) للوجبات الغنية بالدهون والبروتين.',
+      p3Title: 'أسهم اتجاه الحساس (CGM)',
+      p3Desc: 'يعدّل الجرعة حسب اتجاه السكر خلال 30 دقيقة للأسهم الأربعة (↓ ↘ ↗ ↑)، ويمكن إيقافه عند استخدام وخز الأصابع فقط.',
+      p4Title: 'أوضاع الحساسية (−% و+%)',
+      p4Desc: 'يطبّق نسب تخفيض أو زيادة مخصّصة للرياضة أو المرض (مثل Walk −25%، Gym −40%، Sick +25%).',
+      browseAllBtn: 'استعراض جميع الأدلة التعليمية'
     },
     tl: {
-      title: '📖 Paano Gumagana ang GlucoFox',
+      title: '📖 Paano Kumukuwenta ang GlucoFox',
       badge: '4 na Bahagi',
-      lead: 'Ang karaniwang bolus calculator ay nakatingin lang sa <b>carbs</b> at <b>kasalukuyang blood sugar</b>. Pinagsasama ng GlucoFox ang <b>apat na malinaw na bahagi</b>—at puwede mong patayin ang anumang opsyonal na bahaging hindi mo ginagamit:',
+      lead: 'Kinakalkula ng GlucoFox ang meal at correction insulin mula sa apat na bahagi. Maaaring patayin anumang oras ang mga opsyonal na bahagi.',
       req: 'Kailangan',
       opt: 'Opsyonal',
+      learnMore: 'Alamin pa',
+      fpuVideoBtn: '🎬 1-min FPU video',
       p1Title: 'Pangunahing Carbs at Pagwawasto ng Sugar',
-      p1Desc: 'Umaangkop sa gamit mo: <b>ICR</b>, <b>ISF</b>, at <b>Target</b> para sa lahat ng pump at pen (kasama ang <b>Correct Above</b> ng Omnipod).',
+      p1Desc: 'Ginagamit ang iyong Carb Ratio (ICR), Sensitivity (ISF), at Target sa pump at pen (kasama ang Correct Above sa Omnipod).',
       p2Title: 'Extended Split sa Taba at Protina (FPU)',
-      p2Desc: 'Gamit ang Warsaw / Katie Bartel RD <b>FPU model</b> para sa banayad na extended insulin sa loob ng <b>3–8 oras</b> sa mabibigat na pagkain.',
-      p3Title: '30-Minutong Tantya ng CGM Trend Arrows',
-      p3Desc: 'Tinantya ang direksyon ng blood sugar sa 4 na arrow (<b>↓ ↘ ↗ ↑</b>). Fingerstick lang ang gamit? Patayin sa isang pindot.',
+      p2Desc: 'Nagdaragdag ng 3–8 oras na extended coverage (o nakatakdang kasunod na turok sa pen) sa pagkaing mataas sa taba at protina.',
+      p3Title: 'CGM Trend Arrows',
+      p3Desc: 'Inaayos ang dose ayon sa 30-minutong direksyon ng 4 na arrow (↓ ↘ ↗ ↑). Puwedeng patayin kung fingerstick lang ang gamit.',
       p4Title: 'Sensitivity Modes (−% at +%)',
-      p4Desc: 'Pasadyang bawas o dagdag—bawasan sa ehersisyo (<b>Walk −25%</b>, <b>Gym −40%</b>) o dagdagan kapag may sakit (<b>Sick +25%</b>).',
-      exploreCaps: 'LEARNING CENTER AT 1-MINUTONG VIDEO',
-      vidTitle: 'Panoorin: Ano ang FPU? (1-Min Video)',
-      vidSub: 'Visual na gabay kung bakit huling tumataas ang sugar sa mabibigat na pagkain',
-      browseAllBtn: '📚 Tingnan ang Lahat ng 6 na Gabay'
+      p4Desc: 'Nagbabawas o nagdaragdag ng porsyento para sa ehersisyo at pagkakasakit (hal. Walk −25%, Gym −40%, Sick +25%).',
+      browseAllBtn: 'Tingnan ang lahat ng learning guides'
     }
   };
   const h = headings[lang] || headings.en;
@@ -246,7 +236,7 @@ export function renderReadMeSummaryCardHtml(lang = 'en') {
 
   return `
     <div class="card readme-hero-card">
-      <div class="card-header-row" style="margin-bottom:8px;">
+      <div class="card-header-row" style="margin-bottom:10px;">
         <span class="card-title">${h.title}</span>
         <span class="badge badge-blue">${h.badge}</span>
       </div>
@@ -255,51 +245,53 @@ export function renderReadMeSummaryCardHtml(lang = 'en') {
       <div class="readme-pillars">
         <div class="readme-pillar">
           <div class="pillar-num pillar-blue">1</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div class="pillar-title">${h.p1Title} <span class="mini-tag tag-req">${h.req}</span></div>
             <div class="pillar-desc">${h.p1Desc}</div>
+            <div class="pillar-actions-row">
+              <button type="button" class="explainer-link-btn" style="margin-top:0;" data-action="open-resources" data-topic="overview">${h.learnMore} ${arr.next}</button>
+            </div>
           </div>
         </div>
 
         <div class="readme-pillar">
           <div class="pillar-num pillar-orange">2</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div class="pillar-title">${h.p2Title} <span class="mini-tag tag-opt">${h.opt}</span></div>
             <div class="pillar-desc">${h.p2Desc}</div>
+            <div class="pillar-actions-row">
+              <button type="button" class="explainer-link-btn" style="margin-top:0;" data-action="open-resources" data-topic="fpu">${h.learnMore} ${arr.next}</button>
+              <button type="button" class="pillar-video-chip" data-action="open-resources" data-topic="fpu">${h.fpuVideoBtn}</button>
+            </div>
           </div>
         </div>
 
         <div class="readme-pillar">
           <div class="pillar-num pillar-indigo">3</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div class="pillar-title">${h.p3Title} <span class="mini-tag tag-opt">${h.opt}</span></div>
             <div class="pillar-desc">${h.p3Desc}</div>
+            <div class="pillar-actions-row">
+              <button type="button" class="explainer-link-btn" style="margin-top:0;" data-action="open-resources" data-topic="cgm">${h.learnMore} ${arr.next}</button>
+            </div>
           </div>
         </div>
 
         <div class="readme-pillar">
           <div class="pillar-num pillar-green">4</div>
-          <div>
+          <div style="flex:1; min-width:0;">
             <div class="pillar-title">${h.p4Title} <span class="mini-tag tag-opt">${h.opt}</span></div>
             <div class="pillar-desc">${h.p4Desc}</div>
+            <div class="pillar-actions-row">
+              <button type="button" class="explainer-link-btn" style="margin-top:0;" data-action="open-resources" data-topic="sensitivity">${h.learnMore} ${arr.next}</button>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="readme-links-box">
-        <div style="font-size:11px; font-weight:700; color:var(--text-secondary); margin-bottom:7px; letter-spacing:0.04em;">
-          ${h.exploreCaps}
-        </div>
-        <button type="button" class="video-promo-btn" data-action="open-resources" data-topic="fpu">
-          <span style="font-size:18px;">🎬</span>
-          <span style="text-align:start; flex:1;">
-            <b style="display:block; font-size:13px;">${h.vidTitle}</b>
-            <span style="font-size:11.5px; opacity:0.88; font-weight:500;">${h.vidSub}</span>
-          </span>
-          <span>${arr.next}</span>
-        </button>
-        <button type="button" class="btn-ghost" style="width:100%; margin-top:8px; color:var(--blue); font-weight:700;" data-action="open-resources" data-topic="glossary">
-          ${h.browseAllBtn}
+        <button type="button" class="btn-ghost" style="width:100%; color:var(--blue); font-weight:700;" data-action="open-resources" data-topic="glossary">
+          📚 ${h.browseAllBtn}
         </button>
       </div>
     </div>

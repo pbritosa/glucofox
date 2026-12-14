@@ -1085,6 +1085,15 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
   const driveConnected = hasActiveDriveToken() && state.driveUser;
 
   if (stepNum === 1) {
+    // During first-time onboarding setup, hide Data Stays With You & Accessibility
+    // because the user just completed those in the 5 intro screens. Keep them visible
+    // whenever Step 1 is accessed later as the Settings page!
+    if (isOnboardingSetup) {
+      return `
+        ${renderReadMeSummaryCardHtml(lang)}
+      `;
+    }
+
     return `
       ${renderReadMeSummaryCardHtml(lang)}
 
@@ -1489,10 +1498,10 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
   return `
     <!-- Connected 6-Node Setup Stepper (100% Opaque Circles + Completion Checks on All Steps!) -->
     <div class="card" style="padding:14px 14px 12px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
         <div>
           <div style="font-size:calc(15px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.015em;">
-            ${isOnboardingSetup ? `${escapeHtml(t(lang, 'stepOf6', { n: stepNum }))}: ${escapeHtml(stepObj.title)}` : `${escapeHtml(t(lang, 'navSettings'))}: ${escapeHtml(stepObj.title)}`}
+            ${isOnboardingSetup ? `${escapeHtml(t(lang, 'stepOf6', { n: stepNum }))}: ${escapeHtml(stepNum === 1 ? stepObj.nodeWord : stepObj.title)}` : `${escapeHtml(t(lang, 'navSettings'))}: ${escapeHtml(stepObj.title)}`}
           </div>
           <div style="font-size:calc(11px * var(--font-scale, 1)); color:var(--text-secondary); font-weight:600;">
             ${escapeHtml(t(lang, 'tapCircleHint'))}
@@ -1532,8 +1541,8 @@ function renderPagedSettingsWizardView(isOnboardingSetup = false) {
             ${arr.back} ${escapeHtml(prevStep.nodeWord)}
           </button>
         ` : `
-          <button type="button" class="btn-ghost wizard-nav-btn" style="color:var(--orange);" data-action="open-resources" data-topic="fpu">
-            🎬 FPU Video
+          <button type="button" class="btn-ghost wizard-nav-btn" data-action="back-to-entry-flow">
+            ${arr.back} ${escapeHtml(t(lang, 'backBtn'))}
           </button>
         `}
 
@@ -2120,6 +2129,12 @@ document.addEventListener('click', async e => {
   } else if (action === 'prev-setup-step') {
     syncDraftSettingsFromDom();
     state.setupStep = Math.max(1, state.setupStep - 1);
+    renderApp();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (action === 'back-to-entry-flow') {
+    state.settings.consentAccepted = false;
+    state.entryStep = 5;
+    saveLocalProfile(state.settings);
     renderApp();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   } else if (action === 'next-setup-step') {
