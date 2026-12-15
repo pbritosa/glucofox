@@ -407,7 +407,7 @@ function renderConsentGateView() {
         ${topHeaderHtml}
 
         <div class="card" style="text-align:center; padding:22px 17px;">
-          <img src="./icon-192.png" alt="GlucoFox Icon" class="hero-fox-img" />
+          <img src="./icon-512.png?v=2" alt="GlucoFox Icon" class="hero-fox-img" />
           <span class="badge badge-blue" style="margin-bottom:8px;">${escapeHtml(t(lang, 'welcomeBadge'))}</span>
           <h1 style="margin:0; font-size:calc(23px * var(--font-scale, 1)); font-weight:800; letter-spacing:-0.025em;">
             ${escapeHtml(t(lang, 'welcomeTitle'))}
@@ -653,7 +653,7 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
     return `
       <div class="top-bar">
         <div class="brand">
-          <img src="./icon-192.png" alt="GlucoFox" class="brand-fox-img" />
+          <img src="./icon-192.png?v=2" alt="GlucoFox" class="brand-fox-img" />
           <span class="brand-title">GlucoFox</span>
         </div>
         <div class="nav-actions">
@@ -671,7 +671,7 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
   return `
     <div class="top-bar">
       <div class="brand">
-        <img src="./icon-192.png" alt="GlucoFox" class="brand-fox-img" />
+        <img src="./icon-192.png?v=2" alt="GlucoFox" class="brand-fox-img" />
         <span class="brand-title">GlucoFox</span>
         <span class="badge badge-blue" style="font-size:11px; padding:2px 8px;">${u.label}</span>
       </div>
