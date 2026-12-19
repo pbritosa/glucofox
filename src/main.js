@@ -57,6 +57,7 @@ const initialUnlocked = Boolean(
 
 const state = {
   lang: detectInitialLanguage(),
+  isOnline: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
   view: 'calc', // 'calc' | 'resources' | 'settings'
   entryStep: 1, // 1..5 pre-setup entry screens (1: Welcome/Role, 2: Language, 3: Accessibility, 4: Medical Disclaimer, 5: Data Privacy)
   setupStep: 1, // 1..6 single-page step in Onboarding & Settings
@@ -113,6 +114,44 @@ applyDisplayAndAccessibility();
 
 let toastTimer = null;
 let toastMsg = '';
+let pendingOnlineRender = false;
+
+function isUserEditingInput() {
+  const el = document.activeElement;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+function safeRenderApp() {
+  if (isUserEditingInput()) {
+    pendingOnlineRender = true;
+    return;
+  }
+  pendingOnlineRender = false;
+  renderApp();
+}
+
+document.addEventListener('focusout', () => {
+  if (pendingOnlineRender) {
+    setTimeout(() => {
+      if (pendingOnlineRender && !isUserEditingInput()) {
+        pendingOnlineRender = false;
+        renderApp();
+      }
+    }, 150);
+  }
+});
+
+window.addEventListener('online', () => {
+  state.isOnline = true;
+  safeRenderApp();
+});
+
+window.addEventListener('offline', () => {
+  state.isOnline = false;
+  safeRenderApp();
+});
 
 const ICONS = {
   calc: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="16" y2="18"/></svg>`,
@@ -649,6 +688,10 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
   const u = getUnitConfig(state.settings.bgUnit);
   const driveConnected = hasActiveDriveToken() && state.driveUser;
 
+  const offlineBadge = !state.isOnline
+    ? `<span class="badge badge-amber" style="font-size:11px; padding:2px 8px;" title="Offline mode — all calculations and saved settings work on your device">Offline</span>`
+    : '';
+
   if (isOnboardingSetup) {
     return `
       <div class="top-bar">
@@ -657,6 +700,7 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
           <span class="brand-title">GlucoFox</span>
         </div>
         <div class="nav-actions">
+          ${offlineBadge}
           ${renderLanguagePillHtml()}
           ${state.view !== 'resources' ? `
             <button type="button" class="btn-ghost" style="padding:6px 10px; font-size:12px; color:var(--orange); border-color:rgba(249,115,22,0.35);" data-action="open-resources" data-topic="glossary">
@@ -676,10 +720,11 @@ function renderTopHeaderAndMenu(isOnboardingSetup = false) {
         <span class="badge badge-blue" style="font-size:11px; padding:2px 8px;">${u.label}</span>
       </div>
       <div class="nav-actions">
+        ${offlineBadge}
         ${renderLanguagePillHtml()}
         ${state.driveUser ? `
           <button type="button" class="icon-circle-btn" data-action="open-settings-step" data-step="1" title="${driveConnected ? t(lang, 'storageSyncedBadge') : t(lang, 'navSettings')}">
-            ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" alt="Profile" class="avatar-img" referrerpolicy="no-referrer" />` : '🦊'}
+            ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" alt="Profile" class="avatar-img" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" /><span style="display:none;">🦊</span>` : '🦊'}
           </button>
         ` : ''}
       </div>
@@ -1112,7 +1157,7 @@ function renderSetupStepContentHtml(stepNum, isOnboardingSetup) {
         ${state.driveUser ? `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--bg-well); padding:10px 12px; border-radius:12px; margin-bottom:10px;">
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" style="width:36px; height:36px; border-radius:50%;" referrerpolicy="no-referrer" />` : `<span>🦊</span>`}
+              ${state.driveUser.picture ? `<img src="${escapeHtml(state.driveUser.picture)}" style="width:36px; height:36px; border-radius:50%;" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" /><span style="display:none;">🦊</span>` : `<span>🦊</span>`}
               <div style="min-width:0;">
                 <div style="font-weight:700; font-size:13.5px;">${escapeHtml(state.driveUser.name)}</div>
                 <div style="font-size:11.5px; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis;">${escapeHtml(state.driveUser.email)}</div>
@@ -2459,6 +2504,10 @@ document.addEventListener('click', async e => {
     renderApp();
     showToast(val.trim() ? 'Google OAuth Client ID saved' : 'Custom Client ID cleared');
   } else if (action === 'connect-drive') {
+    if (!navigator.onLine) {
+      showToast('Offline mode active — your settings are saved on this device. Connect to internet to sync Google Drive.');
+      return;
+    }
     try {
       if (!getEffectiveGoogleClientId()) {
         state.showClientIdEditor = true;
@@ -2501,7 +2550,18 @@ document.addEventListener('click', async e => {
   }
 });
 
-// Boot App
-loadRuntimeConfig().finally(() => {
-  renderApp();
+// Boot App Immediately (0ms Offline-First Render), Refresh Optional Runtime Config in Background
+renderApp();
+loadRuntimeConfig().then(changed => {
+  if (changed) {
+    safeRenderApp();
+  }
 });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.warn('Service worker registration skipped:', err);
+    });
+  });
+}

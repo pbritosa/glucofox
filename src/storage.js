@@ -14,25 +14,39 @@ import { createBlankProfile, normalizeProfile } from './bolusEngine.js';
 const LOCAL_PROFILE_KEY = 'glucofox_profile_v1';
 const LOCAL_AUTH_META_KEY = 'glucofox_drive_user_v1';
 const LOCAL_CUSTOM_CLIENT_ID_KEY = 'glucofox_custom_google_client_id';
+const LOCAL_CACHED_RUNTIME_CLIENT_ID_KEY = 'glucofox_cached_runtime_client_id';
 const DRIVE_FILENAME = 'glucofox_profile_v1.json';
 const DRIVE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
 
 let accessToken = null;
 let tokenExpiresAt = 0;
-let runtimeClientId = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
+let runtimeClientId =
+  import.meta.env?.VITE_GOOGLE_CLIENT_ID ||
+  (typeof localStorage !== 'undefined' ? localStorage.getItem(LOCAL_CACHED_RUNTIME_CLIENT_ID_KEY) || '' : '');
 
 export async function loadRuntimeConfig() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
   try {
-    const res = await fetch('./config.json', { cache: 'no-store' });
+    const res = await fetch('./config.json', { signal: controller.signal });
     if (res.ok) {
       const cfg = await res.json();
       if (cfg?.googleClientId && typeof cfg.googleClientId === 'string') {
-        runtimeClientId = cfg.googleClientId.trim();
+        const nextId = cfg.googleClientId.trim();
+        const changed = nextId !== runtimeClientId;
+        runtimeClientId = nextId;
+        try {
+          localStorage.setItem(LOCAL_CACHED_RUNTIME_CLIENT_ID_KEY, nextId);
+        } catch (_) {}
+        return changed;
       }
     }
   } catch (_) {
-    // Static config.json is optional
+    // Static config.json is optional and works offline via cached value
+  } finally {
+    clearTimeout(timer);
   }
+  return false;
 }
 
 export function getEffectiveGoogleClientId() {
